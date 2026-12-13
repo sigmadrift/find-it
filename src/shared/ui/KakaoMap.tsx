@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
 interface KakaoMapProps {
+  /** 지도 위 표시와 안내문에 쓰는 장소 이름 */
   place: string;
+  /** 지도 검색어. 없으면 장소 이름으로 찾는다. */
+  query?: string;
+  /** 지도 아래에 붙이는 설명 */
+  note?: string;
   className?: string;
 }
 
-const KakaoMap = ({ place, className }: KakaoMapProps) => {
+const KakaoMap = ({ place, query = place, note, className }: KakaoMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const [isKakaoLoaded, setIsKakaoLoaded] = useState(false);
   // 장소 검색이 실제로 성공해 지도를 표시했을 때만 true (그 전까지는 placeholder)
@@ -40,7 +45,7 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
   }, []);
 
   useEffect(() => {
-    if (!isKakaoLoaded || typeof window === 'undefined' || !place) {
+    if (!isKakaoLoaded || typeof window === 'undefined' || !query) {
       return;
     }
 
@@ -60,7 +65,7 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
       try {
         const ps = new kakao.maps.services.Places();
 
-        ps.keywordSearch(place, (data: any, status: any) => {
+        ps.keywordSearch(query, (data: any, status: any) => {
           if (
             canceled ||
             status !== kakao.maps.services.Status.OK ||
@@ -76,7 +81,10 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
             parseFloat(data[0].x)
           );
 
-          const map = new kakao.maps.Map(container, { center: coords, level: 3 });
+          const map = new kakao.maps.Map(container, {
+            center: coords,
+            level: 3
+          });
           new kakao.maps.Marker({ map, position: coords });
 
           const content = document.createElement('div');
@@ -94,7 +102,13 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
             yAnchor: 2.8
           });
 
-          if (!canceled) setMapReady(true);
+          setMapReady(true);
+          // 설명 줄이 붙으면 지도 영역이 줄어든다. 줄어든 크기에 맞춰 다시 그린다.
+          requestAnimationFrame(() => {
+            if (canceled) return;
+            map.relayout();
+            map.setCenter(coords);
+          });
         });
       } catch {
         // SDK 키/도메인 문제 등 → placeholder 유지
@@ -107,26 +121,33 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
       canceled = true;
       container.innerHTML = '';
     };
-  }, [place, isKakaoLoaded]);
+  }, [place, query, isKakaoLoaded]);
 
   return (
-    <div className={`relative ${className ?? ''}`}>
-      <div ref={mapRef} className="absolute inset-0 h-full w-full" />
-      {!mapReady && (
-        <div className="bg-ground absolute inset-0 flex items-start gap-2 p-4">
-          <MapPin
-            aria-hidden
-            size={18}
-            strokeWidth={1.75}
-            className="text-slate mt-0.5 shrink-0"
-          />
-          <div>
-            <p className="text-body text-ink">{place || '위치 정보 없음'}</p>
-            <p className="text-caption text-slate mt-0.5">
-              지도를 표시하지 못했습니다.
-            </p>
+    <div className={`flex flex-col ${className ?? ''}`}>
+      <div className="relative min-h-0 flex-1">
+        <div ref={mapRef} className="absolute inset-0 h-full w-full" />
+        {!mapReady && (
+          <div className="bg-ground absolute inset-0 flex items-start gap-2 p-4">
+            <MapPin
+              aria-hidden
+              size={18}
+              strokeWidth={1.75}
+              className="text-slate mt-0.5 shrink-0"
+            />
+            <div>
+              <p className="text-body text-ink">{place || '위치 정보 없음'}</p>
+              <p className="text-caption text-slate mt-0.5">
+                지도를 표시하지 못했습니다.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
+      </div>
+      {mapReady && note && (
+        <p className="text-caption text-slate border-line bg-paper border-t px-3 py-2">
+          {note}
+        </p>
       )}
     </div>
   );
