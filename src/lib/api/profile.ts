@@ -1,4 +1,9 @@
-import { API_BASE_URL, authorizedFetch, buildHeaders } from '@/lib/api/auth';
+import {
+  API_BASE_URL,
+  authorizedFetch,
+  buildHeaders,
+  toUploadUrl
+} from '@/lib/api/auth';
 
 export interface Profile {
   id: string;
@@ -37,7 +42,7 @@ const toProfile = (r: ProfileApi): Profile => ({
   state: r.state ?? null,
   city: r.city ?? null,
   keywords: r.keywords ?? null,
-  avatar_url: r.avatarUrl ?? null,
+  avatar_url: r.avatarUrl ? toUploadUrl(r.avatarUrl) : null,
   created_at: r.createdAt ?? null,
   updated_at: r.updatedAt ?? null
 });

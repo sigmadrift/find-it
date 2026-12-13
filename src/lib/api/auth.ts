@@ -33,12 +33,13 @@ export interface SignUpPayload {
 }
 
 const resolveApiBaseUrl = () => {
-  const envValue = (
+  const base = (
     import.meta.env.VITE_API_BASE_URL as string | undefined
   )?.replace(/\/$/, '');
-  const base =
-    envValue && envValue.length > 0 ? envValue : 'http://52.79.241.212:8080/api';
-
+  if (!base) {
+    logger.warn('VITE_API_BASE_URL이 없어 같은 출처의 /api 를 부릅니다.');
+    return '/api';
+  }
   if (
     typeof window !== 'undefined' &&
     window.location.protocol === 'https:' &&
@@ -50,6 +51,23 @@ const resolveApiBaseUrl = () => {
 };
 
 export const API_BASE_URL = resolveApiBaseUrl();
+
+// 서버는 업로드 파일 주소를 자기 출처 기준 경로(/uploads/...)로 준다.
+// 프론트와 API 서버의 출처가 달라도 열리도록 응답을 읽을 때 절대 주소로 바꾸고,
+// 서버에 다시 보낼 때는 경로로 되돌려 저장값이 호스팅 주소에 묶이지 않게 한다.
+const apiOrigin = new URL(API_BASE_URL, window.location.origin).origin;
+
+export const toUploadUrl = (value: string): string =>
+  value.startsWith('/') && !value.startsWith('//') ? `${apiOrigin}${value}` : value;
+
+export const toUploadPath = (value: string): string =>
+  value.startsWith(`${apiOrigin}/`) ? value.slice(apiOrigin.length) : value;
+
+const withUploadUrls = (user: AuthUser): AuthUser => ({
+  ...user,
+  avatarUrl: user.avatarUrl ? toUploadUrl(user.avatarUrl) : user.avatarUrl
+});
+
 const API_SECURITY_KEY = import.meta.env.VITE_API_SECURITY_KEY as
   | string
   | undefined;
@@ -191,7 +209,7 @@ export const login = async (
   });
   const data = await parseResponse<AuthTokenResponse>(response);
   writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
-  return data.user;
+  return withUploadUrls(data.user);
 };
 
 export const signUp = async (payload: SignUpPayload): Promise<AuthUser> => {
@@ -208,12 +226,12 @@ export const signUp = async (payload: SignUpPayload): Promise<AuthUser> => {
   });
   const data = await parseResponse<AuthTokenResponse>(response);
   writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
-  return data.user;
+  return withUploadUrls(data.user);
 };
 
 export const getMe = async (): Promise<AuthUser> => {
   const response = await authorizedFetch('/auth/me', { method: 'GET' });
-  return parseResponse<AuthUser>(response);
+  return withUploadUrls(await parseResponse<AuthUser>(response));
 };
 
 export const logout = async (): Promise<void> => {

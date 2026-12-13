@@ -89,11 +89,41 @@ pnpm dev
 
 ### 📋 필수 환경 변수
 
-```env
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-VITE_APP_BASE_URL=http://localhost:5173
-```
+값은 저장소에 올리지 않는다. 로컬에서는 `.env.local`에 적는다.
+
+| 이름 | 쓰는 곳 |
+| --- | --- |
+| `VITE_API_BASE_URL` | API 서버 주소. 예: `https://<API 도메인>/api`. 없으면 같은 출처의 `/api`를 부른다. |
+| `VITE_API_SECURITY_KEY` | API 요청의 `X-API-KEY` 헤더 |
+| `VITE_APP_BASE_URL` | `og:url` 값. 없으면 지금 페이지의 출처를 쓴다. |
+| `VITE_AUTH_API_URL` | 시도·군구 목록 API의 토큰 발급 주소 |
+| `VITE_CONSUMERKEY` | 시도·군구 목록 API 토큰 발급 키 |
+| `VITE_CONSUMERSECRET` | 시도·군구 목록 API 토큰 발급 비밀값 |
+| `VITE_LOCAL_API_URL` | 시도·군구 목록 API 주소 |
+
+`VITE_`로 시작하는 값은 빌드할 때 브라우저 번들에 그대로 들어간다. 비밀로 지켜야 하는 값은 이 목록에 넣지 않는다.
+
+### 배포 (Cloudflare Pages)
+
+Cloudflare Pages 프로젝트를 이 저장소에 Git으로 연결하고 다음 값을 넣는다.
+
+| 설정 | 값 |
+| --- | --- |
+| Framework preset | None |
+| Build command | `pnpm build` |
+| Build output directory | `dist` |
+| Root directory | 비움 (저장소 루트) |
+| 환경 변수 | 위 표의 `VITE_` 변수 전부. Production과 Preview에 각각 넣는다. |
+| `PNPM_VERSION` | `9.10.0` (`package.json`의 `packageManager`와 같은 값) |
+
+- Node 버전은 저장소 루트의 `.node-version`이 정한다. Cloudflare 빌드 이미지가 이 파일을 읽는다.
+- `pnpm-lock.yaml`을 커밋해 둔다. 잠금 파일이 있어야 빌드마다 같은 의존성 버전이 깔린다.
+- SPA 경로 대체는 따로 설정하지 않는다. `dist`에 `404.html`이 없으면 Cloudflare Pages가 모르는 경로에 `index.html`을 준다.
+- `public/_redirects`를 두지 않는다. Cloudflare Pages는 이 파일로 외부 주소에 프록시하지 못한다.
+- 업로드 이미지(`/uploads/...`)는 프론트가 `VITE_API_BASE_URL`의 출처로 바꿔 API 서버에서 직접 연다. Pages 쪽 설정은 필요 없다.
+- 새 프론트 주소를 API 서버의 CORS 허용 출처(`FRONTEND_BASE_URL`)에 넣어야 API 호출이 열린다.
+
+`vercel.json`은 Vercel 배포를 끝낼 때까지 남겨 둔다.
 
 ---
 

@@ -1,4 +1,10 @@
-import { API_BASE_URL, authorizedFetch, buildHeaders } from '@/lib/api/auth';
+import {
+  API_BASE_URL,
+  authorizedFetch,
+  buildHeaders,
+  toUploadPath,
+  toUploadUrl
+} from '@/lib/api/auth';
 
 export interface CommunityPost {
   id: string;
@@ -55,7 +61,7 @@ const toPost = (r: CommunityPostApi): CommunityPost => ({
   tag: r.tag ?? null,
   author_id: r.authorId ?? null,
   author_nickname: r.authorNickname ?? null,
-  image_urls: r.imageUrls ?? [],
+  image_urls: (r.imageUrls ?? []).map(toUploadUrl),
   like_count: r.likeCount ?? 0,
   liked: r.liked ?? false,
   created_at: r.createdAt,
@@ -102,7 +108,7 @@ export const uploadCommunityImage = async (file: File): Promise<string> => {
     throw new Error('이미지 업로드에 실패했습니다.');
   }
   const json = (await response.json()) as ApiResponse<{ url: string }>;
-  return json.data.url;
+  return toUploadUrl(json.data.url);
 };
 
 export const fetchRecentCommunityPosts = async (
@@ -174,7 +180,7 @@ export const createCommunityPost = async (
       content: payload.content,
       tag: payload.tag,
       authorNickname: payload.author_nickname,
-      imageUrls: payload.image_urls ?? []
+      imageUrls: (payload.image_urls ?? []).map(toUploadPath)
     })
   });
   if (!response.ok) {
@@ -195,7 +201,7 @@ export const updateCommunityPost = async (
       title: payload.title,
       content: payload.content,
       tag: payload.tag,
-      imageUrls: payload.image_urls ?? []
+      imageUrls: (payload.image_urls ?? []).map(toUploadPath)
     })
   });
   if (!response.ok) {

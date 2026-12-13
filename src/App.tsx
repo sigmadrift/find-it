@@ -4,7 +4,6 @@ import AppRouter from '@/app/router/AppRouter';
 import ErrorBoundary from '@/shared/ui/ErrorBoundary';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { useBookmarkStore } from '@/features/bookmark/model/bookmarkStore';
-import { Analytics } from '@vercel/analytics/react';
 
 const errorFallback = (
   <div className="mx-auto w-full max-w-[1120px] px-4 pt-10 md:px-6">
@@ -41,7 +40,6 @@ const App = () => {
     <ErrorBoundary fallback={errorFallback}>
       <AppProviders>
         <AppRouter />
-        <Analytics />
       </AppProviders>
     </ErrorBoundary>
   );
