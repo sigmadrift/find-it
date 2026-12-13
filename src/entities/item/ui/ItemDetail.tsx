@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, ChevronLeft, Share2 } from 'lucide-react';
 import KakaoMap from '@/shared/ui/KakaoMap';
+import { mapTarget } from '@/entities/item/model/mapTarget';
 import { LoadError } from '@/shared/ui/QueryState';
 import { ItemPhoto } from '@/shared/ui/item/CategoryThumb';
 import { getCategoryIcon } from '@/shared/config/categoryMeta';
@@ -251,7 +252,10 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
                 aria-label="보관 장소 지도"
                 className="rounded-surface border-line bg-ground hidden aspect-[4/3] w-full overflow-hidden border md:col-start-1 md:row-start-2 md:block"
               >
-                <KakaoMap place={detail.place} className="h-full w-full" />
+                <KakaoMap
+                  {...mapTarget(detail.place)}
+                  className="h-full w-full"
+                />
               </section>
             )}
           </div>
