@@ -38,19 +38,24 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   render(): ReactNode {
     if (this.state.hasError) {
       return this.props.fallback || (
-        <div 
-          role="alert" 
-          className="p-4 bg-red-50 text-red-700 rounded-lg"
+        <div
+          role="alert"
+          className="rounded-surface border-line bg-paper border px-5 py-8"
           aria-live="assertive"
         >
-          <h2 className="font-bold">오류가 발생했습니다</h2>
-          <p>페이지를 불러오는 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.</p>
-          <button 
+          <h2 className="text-lead text-ink font-semibold">
+            화면을 그리는 중에 문제가 생겼습니다.
+          </h2>
+          <p className="text-body text-slate mt-1.5">
+            페이지를 새로고침해 주세요.
+          </p>
+          <button
+            type="button"
             onClick={() => {
               this.resetErrorBoundary();
               window.location.reload();
             }}
-            className="mt-2 px-4 py-2 bg-red-100 hover:bg-red-200 rounded"
+            className="rounded-control bg-signal text-body hover:bg-signal/90 mt-4 h-11 px-4 font-semibold text-white transition-colors"
           >
             새로고침
           </button>

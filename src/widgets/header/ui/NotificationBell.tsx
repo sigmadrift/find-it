@@ -16,10 +16,10 @@ const NotificationBell = () => {
   });
 
   return (
-    <Link to="/notification" aria-label="알림" className="relative text-gray-700">
+    <Link to="/notification" aria-label="알림" className="relative text-ink">
       <Bell size={22} />
       {count > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-secondary px-1 text-[10px] leading-none font-bold text-white">
+        <span className="bg-signal rounded-control text-caption absolute -top-2 -right-2.5 flex h-[18px] min-w-[18px] items-center justify-center px-1 leading-none font-semibold text-white tabular-nums">
           {count > 99 ? '99+' : count}
         </span>
       )}

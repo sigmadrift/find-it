@@ -1,12 +1,11 @@
-import { AllData } from '@/types/types';
+import { ItemPage, readTotal } from '@/types/types';
 import { API_BASE_URL, buildHeaders } from '@/lib/api/auth';
-
-const DEFAULT_IMAGE =
-  'https://www.lost112.go.kr/lostnfs/images/sub/img02_no_img.gif';
+import { lostItemName } from '@/entities/lost/api/getLostItems';
 
 interface ApiListResponse<T> {
   success: boolean;
   message?: string;
+  totalElements?: number;
   data: T[];
 }
 
@@ -18,7 +17,7 @@ interface FoundItemDto {
   fdYmd?: string;
   fdSbjt?: string;
   fdSn?: string;
-  fdFilePathImg?: string;
+  fdFilePathImg?: string | null;
 }
 
 interface LostItemDto {
@@ -30,14 +29,16 @@ interface LostItemDto {
   rnum?: string;
 }
 
+const EMPTY_PAGE: ItemPage = { items: [], total: 0 };
+
 /** 습득물 키워드 검색 (백엔드 /api/found-items/search) */
 export const searchFoundItems = async (
   keyword: string,
-  page = 0,
-  size = 10
-): Promise<AllData[]> => {
+  page: number,
+  size: number
+): Promise<ItemPage> => {
   const trimmed = keyword.trim();
-  if (!trimmed) return [];
+  if (!trimmed) return EMPTY_PAGE;
 
   const response = await fetch(
     `${API_BASE_URL}/found-items/search?keyword=${encodeURIComponent(
@@ -49,35 +50,35 @@ export const searchFoundItems = async (
     throw new Error('습득물 검색에 실패했습니다.');
   }
   const json = (await response.json()) as ApiListResponse<FoundItemDto>;
-  if (!json.success || !Array.isArray(json.data)) return [];
+  if (!json.success || !Array.isArray(json.data)) return EMPTY_PAGE;
 
-  return json.data.map((item) => ({
-    atcId: item.atcId,
-    depPlace: item.depPlace ?? '',
-    fdFilePathImg:
-      item.fdFilePathImg && item.fdFilePathImg !== ''
-        ? item.fdFilePathImg
-        : DEFAULT_IMAGE,
-    fdPrdtNm: item.fdPrdtNm ?? '',
-    fdSbjt: item.fdSbjt ?? '',
-    fdSn: item.fdSn ?? '',
-    fdYmd: item.fdYmd ?? '',
-    prdtClNm: item.prdtClNm ?? '',
-    rnum: '',
-    lstYmd: '',
-    lstPlace: '',
-    lstPrdtNm: ''
-  }));
+  return {
+    total: readTotal(json),
+    items: json.data.map((item) => ({
+      atcId: item.atcId,
+      depPlace: item.depPlace ?? '',
+      fdFilePathImg: item.fdFilePathImg ?? '',
+      fdPrdtNm: item.fdPrdtNm ?? '',
+      fdSbjt: item.fdSbjt ?? '',
+      fdSn: item.fdSn ?? '',
+      fdYmd: item.fdYmd ?? '',
+      prdtClNm: item.prdtClNm ?? '',
+      rnum: '',
+      lstYmd: '',
+      lstPlace: '',
+      lstPrdtNm: ''
+    }))
+  };
 };
 
 /** 분실물 키워드 검색 (백엔드 /api/lost-items/search) */
 export const searchLostItems = async (
   keyword: string,
-  page = 0,
-  size = 10
-): Promise<AllData[]> => {
+  page: number,
+  size: number
+): Promise<ItemPage> => {
   const trimmed = keyword.trim();
-  if (!trimmed) return [];
+  if (!trimmed) return EMPTY_PAGE;
 
   const response = await fetch(
     `${API_BASE_URL}/lost-items/search?keyword=${encodeURIComponent(
@@ -89,16 +90,14 @@ export const searchLostItems = async (
     throw new Error('분실물 검색에 실패했습니다.');
   }
   const json = (await response.json()) as ApiListResponse<LostItemDto>;
-  if (!json.success || !Array.isArray(json.data)) return [];
+  if (!json.success || !Array.isArray(json.data)) return EMPTY_PAGE;
 
-  return json.data.map((item) => {
-    const subName = item.prdtClNm?.includes('>')
-      ? item.prdtClNm.split('>').pop()?.trim()
-      : item.prdtClNm;
-    return {
+  return {
+    total: readTotal(json),
+    items: json.data.map((item) => ({
       atcId: item.atcId,
       depPlace: '',
-      fdFilePathImg: DEFAULT_IMAGE,
+      fdFilePathImg: '',
       fdPrdtNm: '',
       fdSbjt: '',
       fdSn: '',
@@ -107,7 +106,7 @@ export const searchLostItems = async (
       rnum: item.rnum ?? '',
       lstYmd: item.lstYmd ?? '',
       lstPlace: item.lstPlace ?? '',
-      lstPrdtNm: item.lstPrdtNm || subName || '이름 미상'
-    };
-  });
+      lstPrdtNm: lostItemName(item)
+    }))
+  };
 };

@@ -1,33 +1,43 @@
-import { useState } from 'react';
-import { IconDown, IconUp } from '@/features/notice/ui/Icons';
+import { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 interface NoticeItemProps {
   title: string;
   date: string;
   bodytext: string;
 }
+
+/** 공지 한 줄. 누르면 본문이 펼쳐진다. 목록 면(ul) 안에 둔다. */
 const NoticeItem = ({ title, date, bodytext }: NoticeItemProps) => {
   const [isShow, setIsShow] = useState(false);
+  const bodyId = useId();
 
-  const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    setIsShow(!isShow);
-  };
   return (
     <li>
       <button
-        className="flex h-[66px] w-full items-center justify-between"
-        onClick={onClick}
+        type="button"
+        aria-expanded={isShow}
+        aria-controls={bodyId}
+        onClick={() => setIsShow((v) => !v)}
+        className="hover:bg-ground flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:-outline-offset-2"
       >
-        <div className="flex flex-col text-left">
-          <h3 className="text-[14px] text-black">{title}</h3>
-          <span className="text-[10px] text-gray-400">{date}</span>
-        </div>
-        {(isShow && IconDown) || IconUp}
+        <span className="min-w-0 flex-1">
+          <span className="text-lead text-ink block font-semibold">{title}</span>
+          <span className="text-caption text-slate block tabular-nums">
+            {date}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden
+          size={18}
+          strokeWidth={1.75}
+          className={`text-slate shrink-0 ${isShow ? 'rotate-180' : ''}`}
+        />
       </button>
       <p
-        className="break-keep pb-[16px] text-[12px] leading-5 text-gray-700"
-        style={{ display: (isShow && 'block') || 'none' }}
+        id={bodyId}
+        hidden={!isShow}
+        className="text-body text-ink px-4 pb-4"
       >
         {bodytext}
       </p>

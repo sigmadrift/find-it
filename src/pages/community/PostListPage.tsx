@@ -1,54 +1,44 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getTimeDiff } from '@/lib/utils/getTimeDiff';
-import { fetchCommunityPage, CommunityPost } from '@/lib/api/community';
+import { fetchCommunityPage } from '@/lib/api/community';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import FilterChip from '@/shared/ui/FilterChip';
-import PostTagBadge from '@/shared/ui/PostTagBadge';
+import PostTable from '@/widgets/community/ui/PostTable';
+import EmptyState from '@/shared/ui/EmptyState';
+import QueryState from '@/shared/ui/QueryState';
+import Segmented from '@/shared/ui/Segmented';
 
-const TAG_FILTERS = ['전체', '습득', '분실', '후기', '질문'];
-const PAGE_SIZES = [20, 50];
+const TAG_FILTERS = ['전체', '습득', '분실', '후기', '질문'] as const;
+type TagFilter = (typeof TAG_FILTERS)[number];
+const PAGE_SIZES = ['20', '50'] as const;
+type PageSize = (typeof PAGE_SIZES)[number];
 
-const PostRow = ({ post }: { post: CommunityPost }) => (
-  <Link
-    to={`/postdetail/${post.id}`}
-    className="block border-b border-gray-100 py-4 active:bg-gray-50"
-  >
-    <div className="flex items-center gap-2 text-xs text-gray-400">
-      <PostTagBadge tag={post.tag} />
-      <span className="font-medium text-gray-600">
-        {post.author_nickname || '익명'}
-      </span>
-      <span>· {getTimeDiff({ createdAt: post.created_at })}</span>
-    </div>
-    <div className="mt-1.5 flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[16px] font-bold text-gray-900">
-          {post.title}
-        </h3>
-        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-gray-500">
-          {post.content}
-        </p>
-      </div>
-      {post.image_urls.length > 0 && (
-        <img
-          src={post.image_urls[0]}
-          alt=""
-          loading="lazy"
-          className="h-16 w-16 shrink-0 rounded-lg object-cover"
-        />
-      )}
-    </div>
+const PRIMARY =
+  'rounded-control bg-signal text-body hover:bg-signal/90 inline-flex h-11 items-center px-4 font-semibold text-white transition-colors';
+const SECONDARY =
+  'rounded-control border-line bg-paper text-body text-ink hover:bg-ground inline-flex h-11 items-center border px-4 font-semibold transition-colors';
+const PAGER =
+  'rounded-control border-line bg-paper text-ink hover:bg-ground disabled:bg-ground disabled:text-slate flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed';
+
+// 글쓰기는 로그인한 사람만 할 수 있다(/createpost는 RequireAuth). 로그인 뒤 글쓰기로 돌아오게 한다.
+const LoginLink = ({ className }: { className: string }) => (
+  <Link to="/signin" state={{ from: '/createpost' }} className={className}>
+    로그인
+  </Link>
+);
+
+const WriteLink = () => (
+  <Link to="/createpost" className={PRIMARY}>
+    글 쓰기
   </Link>
 );
 
 const PostList = () => {
-  const isLoggedIn = useAuthStore((s) => !!s.user);
-  const [selected, setSelected] = useState('전체');
-  const [size, setSize] = useState(20);
+  const authStatus = useAuthStore((s) => s.status);
+  const [selected, setSelected] = useState<TagFilter>('전체');
+  const [size, setSize] = useState<PageSize>('20');
   const [page, setPage] = useState(0);
 
   // 태그/페이지크기 변경 시 첫 페이지로
@@ -56,16 +46,15 @@ const PostList = () => {
     setPage(0);
   }, [selected, size]);
 
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['communityPage', page, size, selected],
-    queryFn: () => fetchCommunityPage(page, size, selected),
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+    queryKey: ['communityPage', page, Number(size), selected],
+    queryFn: () => fetchCommunityPage(page, Number(size), selected),
     staleTime: 1000 * 30,
     placeholderData: keepPreviousData
   });
 
   const posts = data?.items ?? [];
   const totalPages = data?.totalPages ?? 0;
-  const totalElements = data?.totalElements ?? 0;
 
   useHeaderConfig(
     () => ({
@@ -76,115 +65,134 @@ const PostList = () => {
     []
   );
 
+  // 게시물이 있을 때만 목록 위에 글쓰기 자리를 둔다. 없으면 빈 화면이 같은 안내를 한다.
+  const writeAction =
+    posts.length === 0 ? null : authStatus === 'authenticated' ? (
+      <WriteLink />
+    ) : authStatus === 'guest' ? (
+      <p className="text-body text-slate">
+        글을 쓰려면 로그인해야 합니다.{' '}
+        <LoginLink className="text-signal underline-offset-4 hover:underline" />
+      </p>
+    ) : null;
+
+  const empty = (
+    <EmptyState
+      title={
+        selected === '전체'
+          ? '아직 게시물이 없습니다.'
+          : `${selected} 분류에 올라온 게시물이 없습니다.`
+      }
+      description={
+        authStatus === 'guest'
+          ? '글을 쓰려면 로그인해야 합니다.'
+          : '잃어버리거나 주운 물건 이야기, 궁금한 점을 남겨 보세요.'
+      }
+      action={
+        <>
+          {authStatus === 'authenticated' && <WriteLink />}
+          {authStatus === 'guest' && <LoginLink className={PRIMARY} />}
+          {selected !== '전체' && (
+            <button
+              type="button"
+              onClick={() => setSelected('전체')}
+              className={SECONDARY}
+            >
+              전체 게시물 보기
+            </button>
+          )}
+        </>
+      }
+    />
+  );
+
   return (
-    <div className="min-h-nav-safe bg-white">
-      <div className="mx-auto w-full max-w-[800px] px-4 pb-24 md:px-6">
-        {/* 데스크탑 헤더 */}
-        <div className="hidden items-center justify-between pt-8 md:flex">
-          <h1 className="text-2xl font-extrabold text-gray-900">자유게시판</h1>
-          {isLoggedIn && (
-            <Link
-              to="/createpost"
-              className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
-            >
-              <Pencil size={16} />
-              글쓰기
-            </Link>
-          )}
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-24 md:px-6 md:pt-10">
+        <div
+          className={`${writeAction ? 'mb-4 flex' : 'hidden md:flex'} items-center justify-between gap-4 md:mb-6 md:min-h-11`}
+        >
+          <h1 className="text-display text-ink hidden font-bold md:block">
+            자유게시판
+          </h1>
+          {writeAction}
         </div>
 
-        {/* 필터 칩 */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-4 pb-1 md:mx-0 md:px-0 md:pt-5">
-          {TAG_FILTERS.map((tag) => (
-            <FilterChip
-              key={tag}
-              size="sm"
-              active={selected === tag}
-              onClick={() => setSelected(tag)}
-            >
-              {tag}
-            </FilterChip>
-          ))}
-        </div>
+        <Segmented
+          label="게시물 분류"
+          options={TAG_FILTERS.map((tag) => ({ value: tag, label: tag }))}
+          value={selected}
+          onChange={setSelected}
+        />
 
-        {/* 개수/페이지크기 선택 */}
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-gray-400">
-            총 {totalElements}건
-          </span>
-          <div className="flex items-center gap-1 text-xs">
-            <span className="text-gray-400">페이지당</span>
-            {PAGE_SIZES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSize(s)}
-                className={`rounded-md px-2 py-1 font-medium transition-colors ${
-                  size === s
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-gray-500 hover:bg-gray-50'
-                }`}
-              >
-                {s}개
-              </button>
-            ))}
+        {/* 건수 줄. 비었으면 빈 화면이 말하므로 두지 않는다. 쪽 크기는 한 쪽을 넘칠 때만 고른다. */}
+        {data && posts.length > 0 && (
+          <div className="mt-4 flex min-h-9 items-center gap-3">
+            <p className="text-body text-slate">
+              전체{' '}
+              <span className="tabular-nums">
+                {data.totalElements.toLocaleString('ko-KR')}
+              </span>
+              건
+            </p>
+            {data.totalElements > Number(PAGE_SIZES[0]) && (
+              <div className="ml-auto flex items-center gap-2">
+                <span className="text-body text-slate">페이지당</span>
+                <Segmented
+                  label="페이지당 게시물 수"
+                  options={PAGE_SIZES.map((s) => ({
+                    value: s,
+                    label: <span className="tabular-nums">{s}개</span>
+                  }))}
+                  value={size}
+                  onChange={setSize}
+                />
+              </div>
+            )}
           </div>
+        )}
+
+        <div className="mt-4">
+          <QueryState
+            isLoading={isLoading}
+            isError={isError}
+            onRetry={() => void refetch()}
+            loadingFallback={
+              <p className="text-body text-slate py-4">
+                게시물을 불러오는 중입니다.
+              </p>
+            }
+          >
+            {posts.length === 0 ? empty : <PostTable posts={posts} />}
+          </QueryState>
         </div>
 
-        {/* 목록 */}
-        <div className="mt-1">
-          {isLoading ? (
-            <p className="py-16 text-center text-sm text-gray-400">
-              게시물을 불러오는 중입니다...
-            </p>
-          ) : posts.length === 0 ? (
-            <p className="py-16 text-center text-sm text-gray-400">
-              아직 게시물이 없습니다.
-            </p>
-          ) : (
-            posts.map((post) => <PostRow key={post.id} post={post} />)
-          )}
-        </div>
-
-        {/* 페이지네이션 */}
         {totalPages > 1 && (
-          <div className="mt-5 flex items-center justify-center gap-4">
+          <nav aria-label="페이지" className="mt-5 flex items-center gap-3">
             <button
               type="button"
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page <= 0 || isFetching}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-600 disabled:opacity-30"
+              className={PAGER}
               aria-label="이전 페이지"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft aria-hidden size={18} strokeWidth={1.75} />
             </button>
-            <span className="text-sm font-medium text-gray-600">
+            <span className="text-body text-ink tabular-nums">
               {page + 1} / {totalPages}
             </span>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1 || isFetching}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-600 disabled:opacity-30"
+              className={PAGER}
               aria-label="다음 페이지"
             >
-              <ChevronRight size={18} />
+              <ChevronRight aria-hidden size={18} strokeWidth={1.75} />
             </button>
-          </div>
+          </nav>
         )}
       </div>
-
-      {/* 모바일 플로팅 글쓰기 */}
-      {isLoggedIn && (
-        <Link
-          to="/createpost"
-          aria-label="글쓰기"
-          className="fixed right-4 bottom-20 z-30 flex items-center gap-1.5 rounded-full bg-primary px-5 py-3 font-semibold text-white shadow-lg transition-transform hover:scale-105 md:hidden"
-        >
-          <Pencil size={18} />
-          글쓰기
-        </Link>
-      )}
     </div>
   );
 };

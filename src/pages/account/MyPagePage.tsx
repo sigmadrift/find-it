@@ -4,11 +4,9 @@ import {
   Bell,
   Bookmark,
   FileText,
-  Tag,
-  Settings,
   Info,
   ChevronRight,
-  LogOut
+  type LucideIcon
 } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { fetchMyPosts } from '@/lib/api/community';
@@ -24,8 +22,6 @@ declare global {
     };
   }
 }
-
-const showAlert = () => alert('서비스 준비 중이에요, 조금만 기다려주세요! 😀');
 
 const MyPage = () => {
   const location = useLocation();
@@ -80,12 +76,14 @@ const MyPage = () => {
     })();
   };
 
-  useHeaderConfig(() => ({ children: 'MY' }), []);
+  useHeaderConfig(() => ({ children: '내 정보' }), []);
 
   if (!user) {
     return (
-      <div className="min-h-nav-safe flex items-center justify-center text-sm text-gray-400">
-        사용자 정보를 불러오는 중입니다...
+      <div className="min-h-nav-safe">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 md:px-6 md:pt-10">
+          <p className="text-body text-slate">사용자 정보를 불러오는 중입니다.</p>
+        </div>
       </div>
     );
   }
@@ -96,126 +94,108 @@ const MyPage = () => {
     .split(/[,\s]+/)
     .filter(Boolean).length;
 
-  const stats = [
-    { label: '북마크', value: bookmarkCount },
-    { label: '키워드', value: keywordCount },
-    { label: '내 글', value: postCount }
-  ];
-
-  type MenuItem = {
-    label: string;
-    icon: typeof Bell;
-    count?: string;
-    onClick: () => void;
-  };
-
-  const primaryMenu: MenuItem[] = [
-    {
-      label: '키워드 알림',
-      icon: Bell,
-      count: `${keywordCount}개`,
-      onClick: () => navigate('/notification')
-    },
-    {
-      label: '북마크한 물건',
-      icon: Bookmark,
-      count: `${bookmarkCount}개`,
-      onClick: () => navigate('/bookmarks')
-    },
-    {
-      label: '내가 쓴 글·댓글',
-      icon: FileText,
-      count: `${postCount}개`,
-      onClick: () => navigate('/myactivity')
-    },
-    { label: '분실물 등록하기', icon: Tag, onClick: showAlert }
-  ];
-
-  const secondaryMenu: MenuItem[] = [
-    { label: '알림 설정', icon: Settings, onClick: showAlert },
-    { label: '공지사항', icon: Info, onClick: () => navigate('/notice') }
-  ];
-
-  const MenuRow = ({ item }: { item: MenuItem }) => {
-    const Icon = item.icon;
-    return (
-      <button
-        type="button"
-        onClick={item.onClick}
-        className="flex w-full items-center gap-3 rounded-2xl bg-gray-50 px-4 py-4 text-left transition-colors hover:bg-gray-100"
-      >
-        <Icon size={20} className="shrink-0 text-gray-500" />
-        <span className="flex-1 text-[15px] font-medium text-gray-800">
-          {item.label}
-        </span>
-        {item.count && (
-          <span className="text-sm text-gray-400">{item.count}</span>
-        )}
-        <ChevronRight size={18} className="text-gray-300" />
-      </button>
-    );
-  };
+  const menu: { label: string; icon: LucideIcon; to: string; count?: number }[] =
+    [
+      {
+        label: '키워드 알림',
+        icon: Bell,
+        to: '/notification',
+        count: keywordCount
+      },
+      {
+        label: '북마크한 물건',
+        icon: Bookmark,
+        to: '/bookmarks',
+        count: bookmarkCount
+      },
+      {
+        label: '내가 쓴 글',
+        icon: FileText,
+        to: '/myactivity',
+        count: postCount
+      },
+      { label: '공지사항', icon: Info, to: '/notice' }
+    ];
 
   return (
-    <div className="min-h-nav-safe bg-white">
-      <div className="mx-auto w-full max-w-[800px] px-4 pt-4 pb-10 md:px-6 md:pt-8">
-        {/* 프로필 카드 */}
-        <section className="flex items-center gap-4 rounded-2xl border border-gray-100 p-5">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xl font-bold text-white">
-            {user.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt="프로필"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              avatarInitial
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-bold text-gray-900">{nickname}</p>
-            <p className="truncate text-sm text-gray-400">{user.email || '-'}</p>
-          </div>
-          <Link
-            to="/mypageedit"
-            className="shrink-0 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
-          >
-            편집
-          </Link>
-        </section>
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
+          내 정보
+        </h1>
 
-        {/* 통계 */}
-        <section className="mt-3 grid grid-cols-3 divide-x divide-gray-100 rounded-2xl bg-gray-50 py-4">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
-              <p className="text-xl font-extrabold text-primary">{s.value}</p>
-              <p className="mt-0.5 text-xs text-gray-500">{s.label}</p>
+        <div className="max-w-[640px] md:mt-6">
+          {/* 프로필 */}
+          <section className="rounded-surface border-line bg-paper flex items-center gap-3 border p-4">
+            <span className="rounded-control border-line bg-ground text-lead text-ink flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border font-bold">
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                avatarInitial
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-lead text-ink truncate font-bold">{nickname}</p>
+              <p className="text-body text-slate truncate">
+                {user.email || '-'}
+              </p>
             </div>
-          ))}
-        </section>
+            <Link
+              to="/mypageedit"
+              className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground inline-flex h-9 shrink-0 items-center border px-3 font-semibold transition-colors"
+            >
+              정보 수정
+            </Link>
+          </section>
 
-        {/* 메뉴 */}
-        <section className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {primaryMenu.map((item) => (
-            <MenuRow key={item.label} item={item} />
-          ))}
-        </section>
+          {/* 메뉴 */}
+          <nav aria-label="내 정보 메뉴" className="mt-4">
+            <ul className="rounded-surface border-line bg-paper divide-line divide-y overflow-hidden border">
+              {menu.map(({ label, icon: Icon, to, count }) => (
+                <li
+                  key={label}
+                  className="hover:bg-ground has-[a:focus-visible]:outline-signal relative flex items-center gap-3 px-4 py-3 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2"
+                >
+                  <Icon
+                    size={18}
+                    strokeWidth={1.75}
+                    aria-hidden
+                    className="text-slate shrink-0"
+                  />
+                  <Link
+                    to={to}
+                    className="text-lead text-ink flex-1 outline-none after:absolute after:inset-0 after:content-['']"
+                  >
+                    {label}
+                  </Link>
+                  {count !== undefined && (
+                    <span className="text-body text-slate tabular-nums">
+                      {count}개
+                    </span>
+                  )}
+                  <ChevronRight
+                    size={18}
+                    strokeWidth={1.75}
+                    aria-hidden
+                    className="text-slate/50 shrink-0"
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        <section className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {secondaryMenu.map((item) => (
-            <MenuRow key={item.label} item={item} />
-          ))}
-        </section>
-
-        {/* 로그아웃 */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="mt-6 flex items-center gap-2 px-1 text-sm text-gray-400 transition-colors hover:text-gray-600"
-        >
-          <LogOut size={16} />
-          로그아웃
-        </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground mt-6 h-11 border px-4 font-semibold transition-colors"
+          >
+            로그아웃
+          </button>
+        </div>
       </div>
     </div>
   );

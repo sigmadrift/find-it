@@ -59,7 +59,7 @@ const Header = ({
         key="prev"
         onClick={handlePreviousPage}
         aria-label="이전으로"
-        className="-ml-1 text-gray-700"
+        className="-ml-1 flex h-10 w-8 items-center text-ink"
       >
         <ChevronLeft size={26} />
       </button>
@@ -69,7 +69,7 @@ const Header = ({
     leftItems.push(
       <Link key="logo" to="/" aria-label="메인 페이지로 이동">
         <h1>
-          <BrandLogo size={28} />
+          <BrandLogo />
         </h1>
       </Link>
     );
@@ -77,7 +77,7 @@ const Header = ({
   if (isShowSymbol && !isShowLogo) {
     leftItems.push(
       <Link key="symbol" to="/" aria-label="메인 페이지로 이동">
-        <BrandLogo size={26} showWordmark={false} />
+        <BrandLogo />
       </Link>
     );
   }
@@ -85,7 +85,7 @@ const Header = ({
   const rightItems: ReactNode[] = [];
   if (isShowSearch && link) {
     rightItems.push(
-      <Link key="search" to={link} aria-label="검색하기" className="text-gray-700">
+      <Link key="search" to={link} aria-label="검색하기" className="text-ink">
         <Search size={22} />
       </Link>
     );
@@ -99,8 +99,8 @@ const Header = ({
       <button
         key="submit"
         type="button"
-        className={`text-[15px] font-semibold ${
-          isActive ? 'text-primary' : 'text-gray-350'
+        className={`text-body font-semibold ${
+          isActive ? 'text-signal' : 'text-slate'
         }`}
         disabled={!isActive}
         onClick={isActive ? onSubmitClick : undefined}
@@ -116,7 +116,7 @@ const Header = ({
   const title =
     children !== undefined ? (
       typeof children === 'string' ? (
-        <p className="truncate text-[17px] font-bold text-gray-900">{children}</p>
+        <p className="truncate text-lead font-bold text-ink">{children}</p>
       ) : (
         children
       )
@@ -127,7 +127,7 @@ const Header = ({
 
   return (
     <header
-      className="fixed top-0 left-0 z-[9999] w-full border-b border-gray-50 bg-white md:hidden"
+      className="fixed top-0 left-0 z-[9999] w-full border-b border-line bg-paper md:hidden"
       role="banner"
     >
       <a
@@ -139,11 +139,11 @@ const Header = ({
       <div
         className={`mx-auto flex h-14 w-full items-center px-4 ${customStyle || ''}`}
       >
-        <div className="flex min-w-[56px] items-center gap-2">{leftItems}</div>
-        <div className="flex flex-1 items-center justify-center px-1 text-center">
+        <div className="flex items-center gap-1">{leftItems}</div>
+        <div className="flex min-w-0 flex-1 items-center px-1">
           {centerContent}
         </div>
-        <div className="flex min-w-[56px] items-center justify-end gap-3">
+        <div className="flex items-center justify-end gap-3">
           {rightItems}
         </div>
       </div>

@@ -10,10 +10,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
 import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
 import useSidoCode from '@/features/auth/sign-in/hooks/useSidoCode';
-import profile from '@/assets/profile.svg';
-import profileIcon from '@/assets/icons/icon_camera.svg';
-import Horizon from '@/shared/ui/layout/Horizon';
-import InputFormSlim from '@/features/auth/sign-in/ui/InputFormSlim';
+import InputForm from '@/features/auth/sign-in/ui/InputForm';
+import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import ButtonSelectItem from '@/shared/ui/select/ButtonSelectItem';
 import SelectCategoryList from '@/shared/ui/select/SelectCategoryList';
 import ModalComp from '@/shared/ui/modal/ModalComp';
@@ -35,7 +33,6 @@ const MypageEdit = () => {
     // 유효성 검사
   const [userNickname, setUserNickname] = useState('');
   const [userId, setUserId] = useState('');
-  const [userAvatar, setUserAvatar] = useState('');
   const [userSido, setUserSido] = useState('');
   const [userGungu, setUserGungu] = useState('');
   const [userEmail, setUserEmail] = useState('');
@@ -45,7 +42,6 @@ const MypageEdit = () => {
     setUserId(user.id);
     setUserEmail(user.email ?? '');
     setUserNickname(user.nickname ?? '');
-    setUserAvatar(user.avatarUrl ?? '');
     setUserSido(user.state ?? '');
     setUserGungu(user.city ?? '');
   }, [user]);
@@ -120,11 +116,11 @@ const MypageEdit = () => {
       try {
         await requestPasswordReset(userEmail);
         setPasswordResetMessage(
-          '비밀번호 재설정 메일을 전송했습니다. 메일함을 확인해주세요.'
+          '재설정 메일을 보냈습니다. 메일함을 확인하세요.'
         );
       } catch (error) {
         logger.error('비밀번호 재설정 메일 전송 실패', error);
-        setPasswordResetMessage('메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요.');
+        setPasswordResetMessage('메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.');
       } finally {
         setIsSendingPasswordReset(false);
       }
@@ -219,19 +215,6 @@ const MypageEdit = () => {
     window.location.href = '/mypage';
   };
 
-    // 프로필 사진 변경 (백엔드 업로드 엔드포인트 연동 전 — 준비 중)
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleFileInput = () => {
-    alert('프로필 사진 업로드는 준비 중입니다.');
-  };
-  //프로필 버튼 클릭시 파일 선택창 열기
-  const handleProfileChange = () => {
-    fileInputRef.current?.click();
-  };
-
-      const avatarSrc = userAvatar || profile;
-
   const handleHeaderSubmit = useCallback(() => {
     formRef.current?.requestSubmit();
   }, []);
@@ -239,7 +222,7 @@ const MypageEdit = () => {
   useHeaderConfig(
     () => ({
       isShowPrev: true,
-      children: '프로필 수정',
+      children: '정보 수정',
       isShowSubmit: submit,
       onSubmitClick: handleHeaderSubmit
     }),
@@ -248,41 +231,21 @@ const MypageEdit = () => {
 
   // 마크업
   return (
-    <>
-      <form
-        ref={formRef}
-        className="mx-auto my-0 flex w-full max-w-[430px] flex-col gap-6 px-6"
-        onSubmit={buttonSubmit}
-      >
-        <input
-          id="fileInput"
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileInput}
-          className="hidden"
-        />
-        <button
-          type="button"
-          onClick={handleProfileChange}
-          className="relative mx-auto mb-[30px] mt-[20px]"
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
+          정보 수정
+        </h1>
+        <form
+          ref={formRef}
+          className="max-w-[440px] md:mt-6"
+          onSubmit={buttonSubmit}
         >
-          <img
-            className="size-88px rounded-full"
-            src={avatarSrc}
-            alt="나의 프로필 사진"
-          />
-          <img
-            className="absolute	bottom-0 right-0 z-10 size-32px translate-x-4px translate-y-4px "
-            src={profileIcon}
-            alt="프로필 사진 변경 버튼"
-          ></img>
-        </button>
-        <ul className="mx-[30px]">
-          <li className="flex items-baseline justify-between ">
-            <h2 className="text-xs">닉네임</h2>
-            <div className="w-[232px]">
-              <InputFormSlim
+          <div className="rounded-surface border-line bg-paper divide-line divide-y border">
+            <div className="p-4">
+              <InputForm
                 ref={nicknameRef}
+                label="닉네임"
                 type="text"
                 title="nickname"
                 placeholder={userNickname}
@@ -297,62 +260,64 @@ const MypageEdit = () => {
                 disabledDoubleCheck={!nicknameValue}
               />
             </div>
-          </li>
-          <li className=" py-[26px]">
-            <Horizon lineBold="thin" lineWidth="short" />
-          </li>
-          <li className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs">비밀번호</h2>
+            <div className="p-4">
+              <p className="text-body text-ink font-semibold">비밀번호</p>
+              <p className="text-body text-slate mt-1">
+                가입한 이메일로 재설정 링크를 보냅니다. 링크에서 새 비밀번호를
+                정하세요.
+              </p>
               <button
                 type="button"
                 onClick={handleSendPasswordReset}
                 disabled={isSendingPasswordReset}
-                className="rounded-full border border-primary px-4 py-1.5 text-xs text-primary transition-colors duration-200 disabled:border-gray-300 disabled:text-gray-300"
+                className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground disabled:bg-ground disabled:text-slate mt-3 h-9 border px-3 font-semibold transition-colors disabled:cursor-not-allowed"
               >
-                {isSendingPasswordReset
-                  ? '전송 중...'
-                  : '비밀번호 재설정 메일 보내기'}
+                {isSendingPasswordReset ? '보내는 중' : '재설정 메일 보내기'}
               </button>
+              {passwordResetMessage && (
+                <p role="status" className="text-body text-ink mt-2">
+                  {passwordResetMessage}
+                </p>
+              )}
             </div>
-            <p className="text-xs text-gray-500">
-              비밀번호는 등록된 이메일로 전송되는 재설정 링크를 통해 변경할 수 있습니다.
-            </p>
-            {passwordResetMessage && (
-              <p className="text-xs text-primary">{passwordResetMessage}</p>
-            )}
-          </li>
-          <li className=" py-[26px]">
-            <Horizon lineBold="thin" lineWidth="short" />
-          </li>
-          <li className="flex items-baseline justify-between ">
-            <h2 className="text-xs">거주지역</h2>
-            <ButtonSelectItem
-              firstName={selectFirstItem || userSido}
-              secondName={selectSecondItem || userGungu}
-              onClickFirst={handleFirstItem}
-              onClickSecond={handleSecondItem}
-              disabledSecond={disabledSecond}
-            />
-          </li>
+            <div className="p-4">
+              <p className="text-body text-ink font-semibold">거주 지역</p>
+              <div className="mt-1.5">
+                <ButtonSelectItem
+                  firstName={selectFirstItem || userSido || '시/도'}
+                  secondName={selectSecondItem || userGungu || '군/구'}
+                  onClickFirst={handleFirstItem}
+                  onClickSecond={handleSecondItem}
+                  disabledSecond={disabledSecond}
+                />
+              </div>
+            </div>
+          </div>
 
-          <li className=" py-[26px]">
-            <Horizon lineBold="thin" lineWidth="short" />
-          </li>
-          <li>
+          {/* 모바일은 헤더의 완료 버튼으로 저장한다. */}
+          <div className="mt-6 hidden md:block">
+            <ButtonVariable
+              buttonText="저장"
+              variant={submit ? 'submit' : 'disabled'}
+            />
+          </div>
+
+          <p className="text-body text-slate mt-6">
+            더 쓰지 않으려면{' '}
             <Link
               to="/mypagedelete"
-              className="flex items-center py-1 text-xs text-gray-500"
+              className="text-signal underline-offset-4 hover:underline"
             >
-              회원탈퇴
+              회원 탈퇴
             </Link>
-          </li>
-        </ul>
-      </form>
+            를 할 수 있습니다.
+          </p>
+        </form>
+      </div>
 
       {renderFirstList && (
         <SelectCategoryList
-          title={'거주하시는 시/도를 선택하세요.'}
+          title="시/도 선택"
           dataList={firstItemList}
           getSelectItem={handleSelectFirstItem} // 선택 아이템 가져옴
           onClose={() => setRenderFirstList(false)} // 바깥 영역 누르면 사라짐
@@ -360,7 +325,7 @@ const MypageEdit = () => {
       )}
       {renderSecondList && (
         <SelectCategoryList
-          title={'거주하시는 군/구를 선택하세요.'}
+          title="군/구 선택"
           dataList={secondItemList}
           getSelectItem={handleSelectSecondItem}
           onClose={() => setRenderSecondList(false)}
@@ -368,19 +333,19 @@ const MypageEdit = () => {
       )}
       {isModalOpen && (
         <ModalComp
-          children="프로필 수정이 완료되었습니다."
+          children="정보를 저장했습니다."
           confirmText="확인"
           onClickConfirm={onClickConfirm}
         />
       )}
       {PWModalOpen && (
         <ModalComp
-          children="서버가 불안정하여 재로그인이 필요합니다."
+          children="저장하지 못했습니다. 잠시 후 다시 시도하세요."
           confirmText="확인"
           onClickConfirm={onClickConfirm}
         />
       )}
-    </>
+    </div>
   );
 };
 

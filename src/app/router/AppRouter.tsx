@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from '@/app/layouts/AppLayout';
 import RequireAuth from '@/features/auth/ui/RequireAuth';
 
@@ -9,14 +9,8 @@ const GetList = lazy(() => import('@/pages/find/GetListPage'));
 const GetDetail = lazy(() => import('@/pages/find/GetDetailPage'));
 const LostList = lazy(() => import('@/pages/lost/LostListPage'));
 const LostDetail = lazy(() => import('@/pages/lost/LostDetailPage'));
-const SearchFindDetail = lazy(
-  () => import('@/pages/search/SearchFindDetailPage')
-);
 const SearchFindResult = lazy(
   () => import('@/pages/search/SearchFindResultPage')
-);
-const SearchLostDetail = lazy(
-  () => import('@/pages/search/SearchLostDetailPage')
 );
 const SearchLostResult = lazy(
   () => import('@/pages/search/SearchLostResultPage')
@@ -49,9 +43,10 @@ const AppRouter = () => {
         <Route path="/getlist/detail/:id" element={<GetDetail />} />
         <Route path="/lostlist" element={<LostList />} />
         <Route path="/lostlist/detail/:id" element={<LostDetail />} />
-        <Route path="/searchfind" element={<SearchFindDetail />} />
+        {/* 예전 중간 검색 화면. 목록 화면 위에 검색창이 있으므로 목록으로 보낸다. */}
+        <Route path="/searchfind" element={<Navigate to="/getlist" replace />} />
         <Route path="/searchfindresult" element={<SearchFindResult />} />
-        <Route path="/searchlost" element={<SearchLostDetail />} />
+        <Route path="/searchlost" element={<Navigate to="/lostlist" replace />} />
         <Route path="/searchlostresult" element={<SearchLostResult />} />
         <Route path="/mypageentry" element={<MypageEntry />} />
         <Route

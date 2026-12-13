@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import IconSelectItem from '@/shared/ui/icons/IconSelectItem';
+import { ChevronDown } from 'lucide-react';
 
 interface ButtonSelectItemProps {
   firstName?: string;
@@ -9,68 +9,49 @@ interface ButtonSelectItemProps {
   disabledSecond: boolean;
 }
 
+const FIELD =
+  'rounded-control border-line bg-paper text-lead text-ink hover:bg-ground disabled:bg-ground disabled:text-slate flex h-11 min-w-0 items-center justify-between gap-2 border px-3 transition-colors disabled:cursor-not-allowed';
+
+/** 시/도, 군/구를 차례로 고르는 두 칸. 누르면 목록(SelectCategoryList)을 연다. */
 const ButtonSelectItem = ({
-  firstName = '대분류 선택',
-  secondName = '소분류 선택',
+  firstName = '시/도',
+  secondName = '군/구',
   onClickFirst,
   onClickSecond,
-  disabledSecond,
+  disabledSecond
 }: ButtonSelectItemProps) => {
-    // 버튼 선택시 스타일변경 & 상위 프롭 함수 실행
+  // 시/도를 한 번 고르기 전에는 군/구를 열 수 없다.
   const [isActiveFirst, setIsActiveFirst] = useState(false);
-  const [secondTextColor, setSecondTextColor] = useState('#666');
-  const [secondBorderColor, setSecondBorderColor] = useState('#666');
-  const commonStyle =
-    'flex h-fit items-center truncate rounded-full px-[14px] py-[6px] text-[10px]';
-  const isActiveColor = '#4785ff';
 
   const onFirst = () => {
     setIsActiveFirst(true);
-    setSecondTextColor('#666');
-    setSecondBorderColor('#BCBCBC');
-    if (onClickFirst) {
-      onClickFirst();
-    }
+    onClickFirst?.();
   };
-  const onSecond = () => {
-    setSecondTextColor(isActiveColor);
-    setSecondBorderColor(isActiveColor);
 
-    if (onClickSecond) {
-      onClickSecond();
-    }
-  };
-  const handleDisabledSecond = disabledSecond && !isActiveFirst;
-  const firstTextColor = (!isActiveFirst && 'black') || isActiveColor;
-  const firstBorderColor = (!isActiveFirst && '#666') || isActiveColor;
-
-    // jsx 반환
   return (
-    <div className="flex gap-[10px]">
-      <button
-        onClick={onFirst}
-        className={commonStyle}
-        type="button"
-        style={{
-          color: firstTextColor,
-          border: `1px solid ${firstBorderColor}`,
-        }}
-      >
-        {firstName}
-        <IconSelectItem color={firstTextColor} />
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" onClick={onFirst} className={FIELD}>
+        <span className="truncate">{firstName}</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden
+          className="text-slate shrink-0"
+        />
       </button>
       <button
-        onClick={onSecond}
-        disabled={handleDisabledSecond}
-        className={commonStyle}
         type="button"
-        style={{
-          color: secondTextColor,
-          border: `1px solid ${secondBorderColor}`,
-        }}
+        onClick={onClickSecond}
+        disabled={disabledSecond && !isActiveFirst}
+        className={FIELD}
       >
-        {secondName}
-        <IconSelectItem color={secondTextColor} />
+        <span className="truncate">{secondName}</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden
+          className="text-slate shrink-0"
+        />
       </button>
     </div>
   );

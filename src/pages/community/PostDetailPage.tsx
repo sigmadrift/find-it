@@ -12,7 +12,7 @@ const PostDetail = () => {
   );
 
   return (
-    <div className="min-h-nav-safe w-full bg-white">
+    <div className="min-h-nav-safe w-full">
       <PostDetailBody />
     </div>
   );

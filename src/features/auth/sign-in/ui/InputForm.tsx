@@ -1,13 +1,15 @@
-import { forwardRef, useState } from 'react';
-import AlertText, { AlertCase } from '@/shared/ui/feedback/AlertText';
-import ConfirmText, { ConfirmCase } from '@/shared/ui/feedback/ConfirmText';
-import InputIconButton from '@/features/auth/sign-in/ui/InputIconButton';
+import { forwardRef, useId, useState } from 'react';
+import { CircleX, Eye, EyeOff } from 'lucide-react';
+import AlertText, { type AlertCase } from '@/shared/ui/feedback/AlertText';
+import ConfirmText, { type ConfirmCase } from '@/shared/ui/feedback/ConfirmText';
 
 interface InputFormProps {
-  marginTop?: string;
+  /** 입력창 위에 보이는 이름 */
+  label: string;
   type?: string;
+  /** input의 name */
   title: string;
-  placeholder: string;
+  placeholder?: string;
   value: string;
   alertCase?: AlertCase | '';
   confirmCase?: ConfirmCase | '';
@@ -22,12 +24,39 @@ interface InputFormProps {
   disabledDoubleCheck?: boolean;
 }
 
+const ICON_BUTTON =
+  'rounded-control text-slate hover:text-ink flex h-9 w-9 shrink-0 items-center justify-center transition-colors';
+
+// 비밀번호 보기 버튼. 보이는 상태는 부모의 type과 함께 바뀐다.
+const EyeToggle = ({ onClickEye }: { onClickEye?: () => void }) => {
+  const [isEyeOn, setIsEyeOn] = useState(false);
+  const toggleEye = () => {
+    setIsEyeOn((prev) => !prev);
+    onClickEye?.();
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggleEye}
+      aria-label={isEyeOn ? '비밀번호 숨기기' : '비밀번호 보기'}
+      aria-pressed={isEyeOn}
+      className={ICON_BUTTON}
+    >
+      {isEyeOn ? (
+        <Eye size={18} strokeWidth={1.75} aria-hidden />
+      ) : (
+        <EyeOff size={18} strokeWidth={1.75} aria-hidden />
+      )}
+    </button>
+  );
+};
+
 const InputForm: React.ForwardRefRenderFunction<
   HTMLInputElement,
   InputFormProps
 > = (
   {
-    marginTop = '0px',
+    label,
     type = 'text',
     title,
     placeholder,
@@ -41,13 +70,12 @@ const InputForm: React.ForwardRefRenderFunction<
     onClickDoubleCheck,
     onClickDelete,
     onClickEye,
-    disabledDoubleCheck,
-    ...resProps
+    disabledDoubleCheck
   },
   ref
 ) => {
-  // 포커스 상태에 따라 보더 색상을 조정한다.
-  const [isFocus, setIsFocus] = useState(false);
+  const inputId = useId();
+  const alertId = useId();
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && typeof ref === 'object' && ref?.current) {
@@ -55,49 +83,54 @@ const InputForm: React.ForwardRefRenderFunction<
     }
   };
 
-  const handleFocus = () => {
-    setIsFocus(true);
-  };
-  const handleBlur = () => {
-    setIsFocus(false);
-  };
-
   return (
-    <div
-      style={{
-        marginTop: `${marginTop}`,
-      }}
-    >
-      <div
-        className={`flex h-[52px] w-full items-center justify-between gap-2 rounded-xl px-4 transition-colors ${
-          isFocus ? 'bg-gray-50 ring-2 ring-primary/30' : 'bg-gray-100'
-        }`}
-      >
-        <label className="sr-only">{title}</label>
-        <input
-          className="w-full bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
-          ref={ref}
-          type={type}
-          name={title}
-          placeholder={placeholder}
-          value={value}
-          onChange={onChange}
-          onKeyDown={handleKeyDown}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
-          {...resProps}
-        />
-        <InputIconButton
-          iconDoubleCheck={!!iconDoubleCheck}
-          iconDelete={!!iconDelete}
-          iconEyeToggle={!!iconEyeToggle}
-          onClickDoubleCheck={onClickDoubleCheck}
-          onClickDelete={onClickDelete}
-          onClickEye={onClickEye}
-          disabledDoubleCheck={disabledDoubleCheck}
-        />
+    <div>
+      <label htmlFor={inputId} className="text-body text-ink font-semibold">
+        {label}
+      </label>
+      <div className="mt-1.5 flex gap-2">
+        <div
+          className={`rounded-control bg-paper focus-within:border-signal focus-within:ring-signal flex h-11 min-w-0 flex-1 items-center border pr-1 transition-colors focus-within:ring-1 ${
+            alertCase ? 'border-lost' : 'border-line'
+          }`}
+        >
+          <input
+            id={inputId}
+            className="text-lead text-ink placeholder:text-slate h-full min-w-0 flex-1 bg-transparent px-3 outline-none"
+            ref={ref}
+            type={type}
+            name={title}
+            placeholder={placeholder}
+            value={value}
+            onChange={onChange}
+            onKeyDown={handleKeyDown}
+            aria-invalid={alertCase ? true : undefined}
+            aria-describedby={alertCase ? alertId : undefined}
+          />
+          {iconDelete && (
+            <button
+              type="button"
+              onClick={onClickDelete}
+              aria-label={`${label} 지우기`}
+              className={ICON_BUTTON}
+            >
+              <CircleX size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          )}
+          {iconEyeToggle && <EyeToggle onClickEye={onClickEye} />}
+        </div>
+        {iconDoubleCheck && (
+          <button
+            type="button"
+            onClick={onClickDoubleCheck}
+            disabled={disabledDoubleCheck}
+            className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground disabled:bg-ground disabled:text-slate h-11 shrink-0 border px-3 font-semibold transition-colors disabled:cursor-not-allowed"
+          >
+            중복 확인
+          </button>
+        )}
       </div>
-      <AlertText alertCase={alertCase} />
+      <AlertText alertCase={alertCase} id={alertId} />
       <ConfirmText confirmCase={confirmCase} />
     </div>
   );

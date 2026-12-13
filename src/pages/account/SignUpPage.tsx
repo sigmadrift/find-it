@@ -233,15 +233,15 @@ const SignUp = () => {
     const message = (error instanceof Error ? error.message : '').toLowerCase();
 
     if (message.includes('이메일') && message.includes('이미')) {
-      return '이미 가입된 이메일입니다. 로그인하거나 다른 이메일을 사용해주세요.';
+      return '이미 가입한 이메일입니다. 로그인하거나 다른 이메일을 쓰세요.';
     }
     if (message.includes('already') || message.includes('exist')) {
-      return '이미 가입된 이메일 또는 닉네임입니다.';
+      return '이미 가입한 이메일이거나 쓰고 있는 닉네임입니다.';
     }
     if (message.includes('password') || message.includes('비밀번호')) {
-      return '비밀번호 조건을 만족하지 않습니다. 영어, 숫자, 특수문자를 포함한 8자 이상으로 입력해주세요.';
+      return '비밀번호 조건에 맞지 않습니다. 영어, 숫자, 특수문자를 넣어 8자 이상으로 정하세요.';
     }
-    return '회원가입에 실패했습니다. 입력 정보를 다시 확인해주세요.';
+    return '가입하지 못했습니다. 입력한 내용을 다시 확인하세요.';
   };
 
   // 백엔드(/api/auth/signup)로 가입 — 유저+프로필을 함께 생성
@@ -282,58 +282,64 @@ const SignUp = () => {
   );
 
   return (
-    <div className="min-h-nav-safe flex w-full flex-col items-center bg-white md:mt-5">
-      <div className="flex w-full flex-col items-center">
-        <div className="flex w-full justify-center">
-          <form className="w-full max-w-[430px] px-5 pb-10" onSubmit={createUser}>
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <div className="max-w-[440px]">
+          <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
+            회원가입
+          </h1>
+          <p className="text-body text-slate md:mt-2">
+            가입하면 북마크와 키워드 알림을 쓸 수 있습니다.
+          </p>
+          <form className="mt-6 flex flex-col gap-5" onSubmit={createUser}>
             <InputForm
               ref={emailRef}
+              label="이메일"
               type="email"
               title="useremail"
-              placeholder="이메일 주소를 입력해주세요."
+              placeholder="name@example.com"
               value={emailValue}
               onChange={handleEmail}
               iconDelete={!!emailValue}
               onClickDelete={handleDeleteEmail}
               alertCase={alertEmail}
-              iconDoubleCheck={false}
             />
+            <div className="flex flex-col gap-3">
+              <InputForm
+                ref={passwordRef}
+                label="비밀번호"
+                type={passwordType}
+                title="userpassword"
+                placeholder="영어, 숫자, 특수문자를 넣어 8자 이상"
+                value={passwordValue}
+                onChange={handlePassword}
+                iconDelete={!!passwordValue}
+                iconEyeToggle={true}
+                onClickDelete={handleDeletePassword}
+                onClickEye={handleEyePassword}
+                alertCase={alertPassword}
+              />
+              <InputForm
+                ref={passwordCheckRef}
+                label="비밀번호 확인"
+                type={passwordCheckType}
+                title="userpasswordCheck"
+                placeholder="비밀번호를 한 번 더 입력"
+                value={passwordCheckValue}
+                onChange={handlePasswordCheck}
+                iconDelete={!!passwordCheckValue}
+                iconEyeToggle={true}
+                onClickDelete={handleDeletePasswordCheck}
+                onClickEye={handleEyePasswordCheck}
+                alertCase={alertPasswordCheck}
+              />
+            </div>
             <InputForm
-              ref={passwordRef}
-              marginTop="40px"
-              type={passwordType}
-              title="userpassword"
-              placeholder="비밀번호를 입력해주세요."
-              value={passwordValue}
-              onChange={handlePassword}
-              iconDoubleCheck={false}
-              iconDelete={!!passwordValue}
-              iconEyeToggle={true}
-              onClickDelete={handleDeletePassword}
-              onClickEye={handleEyePassword}
-              alertCase={alertPassword}
-            />
-            <InputForm
-              marginTop="8px"
-              ref={passwordCheckRef}
-              type={passwordCheckType}
-              title="userpasswordCheck"
-              placeholder="비밀번호를 한번 더 입력해주세요."
-              value={passwordCheckValue}
-              onChange={handlePasswordCheck}
-              iconDoubleCheck={false}
-              iconDelete={!!passwordCheckValue}
-              iconEyeToggle={true}
-              onClickDelete={handleDeletePasswordCheck}
-              onClickEye={handleEyePasswordCheck}
-              alertCase={alertPasswordCheck}
-            />
-            <InputForm
-              marginTop="40px"
               ref={nicknameRef}
+              label="닉네임"
               type="text"
               title="nickname"
-              placeholder="닉네임을 입력해주세요."
+              placeholder="게시판에 보이는 이름"
               value={nicknameValue}
               onChange={handleNickname}
               iconDoubleCheck={true}
@@ -342,53 +348,57 @@ const SignUp = () => {
               onClickDelete={handleDeleteNickname}
               alertCase={alertNickname}
               confirmCase={confirmNickname}
-              disabledDoubleCheck={isCheckingNickname || nicknameValue.trim() === ''}
+              disabledDoubleCheck={
+                isCheckingNickname || nicknameValue.trim() === ''
+              }
             />
-            <div className="mt-2.5 flex h-12 w-full items-center justify-between">
-              <input
-                style={{ pointerEvents: 'none', cursor: 'default' }}
-                className="text-#989898 w-full pr-2.5 pl-2.5 text-sm"
-                type="text"
-                name="거주지역"
-                readOnly
-                placeholder="거주지역을 선택해주세요"
-              />
-              <ButtonSelectItem
-                firstName={selectFirstItem || '시/도'}
-                secondName={selectSecondItem || '군/구'}
-                onClickFirst={handleFirstItem} // 컴포넌트 렌더 실행
-                onClickSecond={handleSecondItem}
-                disabledSecond={disabledSecond}
-              />
+            <div>
+              <p className="text-body text-ink font-semibold">거주 지역</p>
+              <div className="mt-1.5">
+                <ButtonSelectItem
+                  firstName={selectFirstItem || '시/도'}
+                  secondName={selectSecondItem || '군/구'}
+                  onClickFirst={handleFirstItem} // 컴포넌트 렌더 실행
+                  onClickSecond={handleSecondItem}
+                  disabledSecond={disabledSecond}
+                />
+              </div>
             </div>
             {submitError && (
-              <p className="pt-4 text-sm text-red-500">{submitError}</p>
+              <p role="alert" className="text-body text-lost">
+                {submitError}
+              </p>
             )}
-            <div className="box-border flex flex-col items-center gap-4 pt-20">
+            <div className="mt-1">
               <ButtonVariable
-                buttonText={isSubmitting ? '처리 중...' : '완료'}
+                buttonText={isSubmitting ? '가입하는 중' : '가입하기'}
                 variant={isSubmitting ? 'disabled' : variant}
               />
+              {variant === 'disabled' && !isSubmitting && (
+                <p className="text-caption text-slate mt-2">
+                  모든 칸을 채우고 닉네임 중복 확인을 마치면 가입할 수 있습니다.
+                </p>
+              )}
             </div>
           </form>
         </div>
-        {renderFirstList && (
-          <SelectCategoryList
-            title={'거주하시는 시/도를 선택하세요.'}
-            dataList={firstItemList}
-            getSelectItem={handleSelectFirstItem} // 선택 아이템 가져옴
-            onClose={() => setRenderFirstList(false)} // 바깥 영역 누르면 사라짐
-          />
-        )}
-        {renderSecondList && (
-          <SelectCategoryList
-            title={'거주하시는 군/구를 선택하세요.'}
-            dataList={secondItemList}
-            getSelectItem={handleSelectSecondItem}
-            onClose={() => setRenderSecondList(false)}
-          />
-        )}
       </div>
+      {renderFirstList && (
+        <SelectCategoryList
+          title="시/도 선택"
+          dataList={firstItemList}
+          getSelectItem={handleSelectFirstItem} // 선택 아이템 가져옴
+          onClose={() => setRenderFirstList(false)} // 바깥 영역 누르면 사라짐
+        />
+      )}
+      {renderSecondList && (
+        <SelectCategoryList
+          title="군/구 선택"
+          dataList={secondItemList}
+          getSelectItem={handleSelectSecondItem}
+          onClose={() => setRenderSecondList(false)}
+        />
+      )}
     </div>
   );
 };

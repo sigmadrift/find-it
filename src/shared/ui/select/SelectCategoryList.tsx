@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef } from 'react';
 
 interface SelectCategoryListProps {
   title: string;
@@ -7,85 +7,63 @@ interface SelectCategoryListProps {
   onClose: () => void;
 }
 
+/** 하나를 고르는 목록. 모바일은 아래에서 올라오고, 데스크톱은 가운데 뜬다. */
 const SelectCategoryList = ({
-  title = "아이템을 선택해주세요.",
+  title,
   dataList,
   getSelectItem,
-  onClose,
+  onClose
 }: SelectCategoryListProps) => {
-    //함수 본문
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
-  const [selectedItem, setSelectedItem] = useState<string>("");
-  const ulRef = useRef<HTMLUListElement>(null);
-  const defaultColor = "#666";
-  const selectedColor = "#4785ff";
-  const checkIcon = (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={19}
-      height={13}
-      viewBox="0 0 19 13"
-      fill="none"
-    >
-      <path
-        d="M1 5.5L7 11.5L17.5 1"
-        stroke="#4785FF"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-
-    // 클릭한 아이템값 가져오기
-  const handleClickItem = (
-    item: string,
-    event?: React.MouseEvent<HTMLAnchorElement>,
-  ) => {
-    event?.preventDefault();
-    setSelectedItem(item);
+  const handleClickItem = (item: string) => {
     getSelectItem(item);
     onClose();
   };
 
-    // 바깥 영역 클릭시 컴포넌트 사라짐
+  // 바깥을 누르면 닫는다.
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        ulRef.current &&
-        !ulRef.current.contains(e.target as Node)
-      ) {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [onClose]);
 
-    // jsx 반환
   return (
-    <div className="fixed inset-0 z-30	bg-[#00000045]">
-      <ul
-        ref={ulRef}
-        style={{ scrollbarWidth: "none" }}
-        className="absolute bottom-0 left-1/2 h-3/4 w-full max-w-[400px] translate-x-[-50%] overflow-auto rounded-t-40px bg-white px-[40px] pt-[40px]"
+    <div className="bg-ink/40 fixed inset-0 z-[10001]">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="rounded-t-surface border-line bg-paper md:rounded-surface absolute bottom-0 left-1/2 pb-[env(safe-area-inset-bottom)] flex max-h-[75%] w-full max-w-[440px] -translate-x-1/2 flex-col border md:top-1/2 md:bottom-auto md:max-h-[70%] md:-translate-y-1/2"
       >
-        <h3 className="pb-[36px] text-lg">{title}</h3>
-        {dataList.map((item, index) => (
-          <li
-            className="flex items-center justify-between pb-[20px]"
-            key={index}
-            style={{
-              color: `${(selectedItem === item && selectedColor) || defaultColor}`,
-            }}
-          >
-            <button onClick={() => handleClickItem(item)}>{item}</button>
-            {selectedItem === item && checkIcon}
-          </li>
-        ))}
-      </ul>
+        <h3
+          id={titleId}
+          className="border-line text-lead text-ink shrink-0 border-b px-4 py-3 font-bold"
+        >
+          {title}
+        </h3>
+        <ul className="divide-line divide-y overflow-y-auto">
+          {dataList.map((item, index) => (
+            <li key={index}>
+              <button
+                type="button"
+                onClick={() => handleClickItem(item)}
+                className="text-lead text-ink hover:bg-ground w-full px-4 py-3 text-left transition-colors focus-visible:-outline-offset-2"
+              >
+                {item}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 };

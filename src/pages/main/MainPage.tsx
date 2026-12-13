@@ -1,231 +1,92 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { Search, Box, Tag, Bell, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useFoundItemsInfinite } from '@/entities/found/model/useFoundItemsInfinite';
+import ItemCardGrid, {
+  ItemCardGridSkeleton
+} from '@/entities/item/ui/ItemCard';
+import SearchBar from '@/features/search/ui/SearchBar';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
-import ItemBox from '@/entities/item/ui/ItemBox';
-import {
-  HOME_CATEGORY_CHIPS,
-  getCategoryMeta
-} from '@/shared/config/categoryMeta';
+import SiteFooter from '@/widgets/footer/ui/SiteFooter';
+import EmptyState from '@/shared/ui/EmptyState';
+import { LoadError } from '@/shared/ui/QueryState';
 
-/** 카테고리 바로가기 칩 (아이콘 + 라벨) */
-const CategoryShortcut = ({
-  label,
-  variant
-}: {
-  label: string;
-  variant: 'circle' | 'pill';
-}) => {
-  const { Icon, fg, bg } = getCategoryMeta(label);
-
-  if (variant === 'pill') {
-    return (
-      <Link
-        to={`/getlist?category=${encodeURIComponent(label)}`}
-        className="flex shrink-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-primary hover:text-primary"
-      >
-        <Icon size={16} color={fg} strokeWidth={2} />
-        {label}
-      </Link>
-    );
-  }
-
-  return (
-    <Link
-      to={`/getlist?category=${encodeURIComponent(label)}`}
-      className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-    >
-      <span
-        className="flex h-14 w-14 items-center justify-center rounded-2xl"
-        style={{ backgroundColor: bg }}
-      >
-        <Icon size={26} color={fg} strokeWidth={2} />
-      </span>
-      <span className="text-xs font-medium text-gray-600">{label}</span>
-    </Link>
-  );
-};
-
-/** 키워드 알림 배너 */
-const KeywordBanner = () => (
-  <Link
-    to="/notification"
-    className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-[#5B8DEF] to-[#4785FF] p-5 text-white shadow-sm transition-shadow hover:shadow-md"
-  >
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/25">
-      <Bell size={22} />
-    </span>
-    <div className="min-w-0 flex-1">
-      <p className="text-base font-bold">키워드 알림 받기</p>
-      <p className="mt-0.5 text-sm text-white/85">
-        찾는 물건을 등록하면 새 습득물을 바로 알려드려요
-      </p>
-    </div>
-    <ChevronRight size={22} className="shrink-0 text-white/80" />
-  </Link>
-);
+const RECENT_COUNT = 8;
+// 8건을 4열 2줄로 둔다. 모바일은 2열이다.
+const RECENT_COLS = 'grid-cols-2 md:grid-cols-4';
 
 const Main = () => {
-  const navigate = useNavigate();
-  const { data, isLoading } = useFoundItemsInfinite({
-    pageSize: 8,
+  const { data, isLoading, isError, refetch } = useFoundItemsInfinite({
+    pageSize: RECENT_COUNT,
     query: { staleTime: 1000 * 60 * 5, gcTime: 1000 * 60 * 30 }
   });
-
-  const items = (data?.pages?.flatMap((page) => page) ?? []).slice(0, 8);
+  const firstPage = data?.pages[0];
+  const items = firstPage?.items ?? [];
+  const total = firstPage?.total;
 
   useHeaderConfig(() => ({ isShowLogo: true }), []);
 
-  const goSearch = () => navigate('/searchfind');
-
-  const recentSection = (
-    <section className="mx-auto w-full max-w-[1280px] px-4 md:px-6">
-      <div className="mb-4 flex items-end justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900">방금 등록된 습득물</h2>
-          <p className="mt-0.5 text-sm text-gray-450">
-            가장 최근 접수된 물건이에요
-          </p>
-        </div>
-        <Link
-          to="/getlist"
-          className="flex shrink-0 items-center text-sm text-gray-450 hover:text-primary"
-        >
-          전체보기 <ChevronRight size={16} />
-        </Link>
-      </div>
-
-      {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-[230px] animate-pulse rounded-2xl bg-gray-100"
-            />
-          ))}
-        </div>
-      ) : items.length > 0 ? (
-        <>
-          {/* 모바일: 가로 스크롤 */}
-          <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
-            {items.map((item, i) => (
-              <div key={`${item.atcId}-${i}`} className="w-[150px] shrink-0">
-                <ItemBox item={item} itemType="get" layout="card" />
-              </div>
-            ))}
-          </div>
-          {/* 데스크탑: 그리드 */}
-          <div className="hidden grid-cols-4 gap-4 md:grid">
-            {items.map((item, i) => (
-              <ItemBox
-                key={`${item.atcId}-${i}`}
-                item={item}
-                itemType="get"
-                layout="card"
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <p className="rounded-2xl bg-gray-50 py-10 text-center text-sm text-gray-400">
-          등록된 습득물이 없습니다.
-        </p>
-      )}
-    </section>
-  );
-
   return (
-    <div className="min-h-nav-safe bg-white pb-10">
-      {/* ===== 데스크탑 히어로 ===== */}
-      <section className="hidden bg-gradient-to-b from-[#EAF2FF] to-white py-14 md:block">
-        <div className="mx-auto max-w-[760px] px-6 text-center">
-          <h1 className="text-[34px] leading-tight font-extrabold text-gray-900">
-            잃어버린 소중함,
-            <br />
-            찾아줘가 한 번에 찾아드려요
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 md:px-6">
+        <section className="pt-6 md:pt-14">
+          <h1 className="text-title text-ink md:text-display font-bold">
+            잃어버린 물건을 전국 습득물에서 찾아보세요
           </h1>
-          <p className="mt-4 text-[15px] text-gray-500">
-            전국 유실물을 한 곳에서 검색하고, 키워드 알림으로 놓치지 마세요
-          </p>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              goSearch();
-            }}
-            className="mx-auto mt-7 flex max-w-[560px] items-center gap-2 rounded-full border border-gray-200 bg-white p-1.5 pl-5 shadow-sm"
-          >
-            <Search size={20} className="shrink-0 text-gray-350" />
-            <input
-              type="text"
-              readOnly
-              onFocus={goSearch}
-              placeholder="어떤 물건을 찾고 있나요?"
-              className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-gray-350"
-            />
-            <button
-              type="submit"
-              className="shrink-0 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
-            >
-              검색
-            </button>
-          </form>
-
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            {HOME_CATEGORY_CHIPS.map((label) => (
-              <CategoryShortcut key={label} label={label} variant="pill" />
-            ))}
+          {total != null && (
+            <p className="text-body text-slate mt-2">
+              지금 습득물{' '}
+              <span className="tabular-nums">
+                {total.toLocaleString('ko-KR')}
+              </span>
+              건을 검색할 수 있습니다.
+            </p>
+          )}
+          <div className="mt-5 max-w-[760px] md:mt-6">
+            <SearchBar withShortcuts />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ===== 모바일 상단 ===== */}
-      <section className="px-4 pt-3 md:hidden">
-        <button
-          type="button"
-          onClick={goSearch}
-          className="flex w-full items-center gap-2.5 rounded-2xl bg-gray-100 px-4 py-3.5 text-left text-gray-400"
-        >
-          <Search size={20} />
-          <span className="text-[15px]">어떤 물건을 찾고 있나요?</span>
-        </button>
+        <section className="mt-10 md:mt-14" aria-labelledby="recent-found">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2
+              id="recent-found"
+              className="text-lead text-ink md:text-title font-bold"
+            >
+              최근 들어온 습득물
+            </h2>
+            <Link
+              to="/getlist"
+              className="text-body text-signal shrink-0 underline-offset-4 hover:underline"
+            >
+              전체 보기
+            </Link>
+          </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Link
-            to="/getlist"
-            className="rounded-2xl bg-[#EAF1FF] p-4 transition-colors active:bg-[#dde9ff]"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white">
-              <Box size={22} className="text-primary" />
-            </span>
-            <p className="mt-3 text-[15px] font-bold text-gray-900">습득물 찾기</p>
-            <p className="mt-0.5 text-xs text-gray-500">누가 보관 중인 물건</p>
-          </Link>
-          <Link
-            to="/lostlist"
-            className="rounded-2xl bg-[#FFEDE9] p-4 transition-colors active:bg-[#ffe0d9]"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white">
-              <Tag size={22} className="text-secondary" />
-            </span>
-            <p className="mt-3 text-[15px] font-bold text-gray-900">분실물 보기</p>
-            <p className="mt-0.5 text-xs text-gray-500">누군가 잃어버린 물건</p>
-          </Link>
-        </div>
+          {isLoading ? (
+            <ItemCardGridSkeleton count={RECENT_COUNT} cols={RECENT_COLS} />
+          ) : isError ? (
+            <LoadError onRetry={() => void refetch()} />
+          ) : items.length > 0 ? (
+            <ItemCardGrid kind="get" items={items} cols={RECENT_COLS} />
+          ) : (
+            <EmptyState
+              title="아직 들어온 습득물이 없습니다."
+              description="잠시 후 다시 확인해 주세요."
+            />
+          )}
 
-        <div className="-mx-4 mt-5 flex gap-3 overflow-x-auto px-4 pb-1">
-          {HOME_CATEGORY_CHIPS.map((label) => (
-            <CategoryShortcut key={label} label={label} variant="circle" />
-          ))}
-        </div>
-      </section>
+          <p className="text-body text-slate mt-4">
+            찾는 물건이 아직 없다면 키워드를 등록해 두세요. 새 습득물이 들어오면
+            알려 드립니다.{' '}
+            <Link
+              to="/notification"
+              className="text-signal underline-offset-4 hover:underline"
+            >
+              키워드 알림 등록
+            </Link>
+          </p>
+        </section>
 
-      {/* ===== 최근 습득물 ===== */}
-      <div className="mt-6 md:mt-10">{recentSection}</div>
-
-      {/* ===== 키워드 배너 ===== */}
-      <div className="mx-auto mt-6 w-full max-w-[1280px] px-4 md:mt-10 md:px-6">
-        <KeywordBanner />
+        <SiteFooter />
       </div>
     </div>
   );

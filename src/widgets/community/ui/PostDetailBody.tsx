@@ -1,6 +1,6 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Heart, Pencil, Send, Trash2, User as UserIcon } from 'lucide-react';
+import { Heart, Pencil, Trash2, User as UserIcon } from 'lucide-react';
 import { getTimeDiff } from '@/lib/utils/getTimeDiff';
 import {
   CommunityComment,
@@ -18,7 +18,12 @@ import { useAuthStore } from '@/features/auth/model/authStore';
 import { useAuthGuard } from '@/features/auth/model/useAuthGuard';
 import { logger } from '@/lib/utils/logger';
 import { useProgressIndicator } from '@/shared/hooks/useProgressIndicator';
+import EmptyState from '@/shared/ui/EmptyState';
 import PostTagBadge from '@/shared/ui/PostTagBadge';
+
+// 글쓴이만 보는 작은 보조 버튼(수정, 삭제)
+const SMALL =
+  'rounded-control border-line bg-paper text-body hover:bg-ground inline-flex h-9 items-center gap-1.5 border px-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:text-slate';
 
 const PostDetailBody: React.FC = () => {
   const { id } = useParams();
@@ -136,9 +141,20 @@ const PostDetailBody: React.FC = () => {
   if (isLoading) return null;
   if (!thisData)
     return (
-      <p className="py-20 text-center text-sm text-gray-400">
-        게시글이 존재하지 않습니다.
-      </p>
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 md:px-6 md:pt-10">
+        <EmptyState
+          title="게시글을 찾을 수 없습니다."
+          description="삭제되었거나 주소가 잘못되었습니다."
+          action={
+            <Link
+              to="/postlist"
+              className="text-signal underline-offset-4 hover:underline"
+            >
+              게시판으로 가기
+            </Link>
+          }
+        />
+      </div>
     );
 
   const { title, content, tag, author_id, author_nickname, created_at, image_urls } =
@@ -146,164 +162,169 @@ const PostDetailBody: React.FC = () => {
   const isPostOwner = Boolean(user?.id && author_id && user.id === author_id);
 
   return (
-    <div className="mx-auto w-full max-w-[800px] px-4 pb-32 md:px-6 md:pb-12">
-      {/* 본문 */}
-      <div className="pt-5">
-        <div className="flex items-start justify-between gap-2">
+    <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-32 md:px-6 md:pt-10 md:pb-12">
+      <article className="max-w-[720px]">
+        <div className="flex min-h-9 items-center justify-between gap-2">
           <PostTagBadge tag={tag} />
           {isPostOwner && (
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={handleEditPost}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50"
-              >
-                <Pencil size={14} /> 수정
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <button type="button" onClick={handleEditPost} className={`${SMALL} text-ink`}>
+                <Pencil aria-hidden size={16} strokeWidth={1.75} />
+                수정
               </button>
               <button
                 type="button"
                 onClick={handleDeletePost}
                 disabled={deletingPost}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-secondary hover:bg-[#FFEDE9] disabled:opacity-40"
+                className={`${SMALL} text-lost`}
               >
-                <Trash2 size={14} /> 삭제
+                <Trash2 aria-hidden size={16} strokeWidth={1.75} />
+                삭제
               </button>
             </div>
           )}
         </div>
-        <h1 className="mt-3 text-[22px] leading-snug font-extrabold text-gray-900">
+        <h1 className="text-title text-ink md:text-display mt-3 font-bold">
           {title}
         </h1>
         <div className="mt-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#EAF1FF]">
+          <span className="rounded-control border-line bg-ground flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border">
             {authorAvatar ? (
-              <img src={authorAvatar} alt="작성자" className="h-full w-full object-cover" />
+              <img src={authorAvatar} alt="" className="h-full w-full object-cover" />
             ) : (
-              <UserIcon size={18} className="text-primary" />
+              <UserIcon aria-hidden size={18} strokeWidth={1.75} className="text-slate" />
             )}
           </span>
           <div>
-            <p className="text-sm font-semibold text-gray-800">
+            <p className="text-body text-ink font-semibold">
               {author_nickname || '익명'}
             </p>
-            <p className="text-xs text-gray-400">
+            <time
+              dateTime={created_at}
+              className="text-caption text-slate block tabular-nums"
+            >
               {getTimeDiff({ createdAt: created_at })}
-            </p>
+            </time>
           </div>
         </div>
-      </div>
 
-      <hr className="my-5 border-gray-100" />
+        <hr className="border-line my-5" />
 
-      <p className="text-[15px] leading-7 whitespace-pre-wrap text-gray-700">
-        {content}
-      </p>
+        <p className="text-lead text-ink leading-7 whitespace-pre-wrap">{content}</p>
 
-      {/* 첨부 이미지 */}
-      {image_urls.length > 0 && (
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {image_urls.map((url) => (
-            <a
-              key={url}
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="block overflow-hidden rounded-xl border border-gray-100"
-            >
-              <img
-                src={url}
-                alt="첨부 이미지"
-                loading="lazy"
-                className="aspect-square w-full object-cover transition-transform hover:scale-[1.03]"
-              />
-            </a>
-          ))}
-        </div>
-      )}
+        {image_urls.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {image_urls.map((url) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-control border-line block overflow-hidden border"
+              >
+                <img
+                  src={url}
+                  alt="첨부 이미지"
+                  loading="lazy"
+                  className="aspect-square w-full object-cover"
+                />
+              </a>
+            ))}
+          </div>
+        )}
 
-      {/* 공감 */}
-      <div className="mt-7 flex justify-center">
         <button
           type="button"
           onClick={toggleLike}
-          className={`flex items-center gap-2 rounded-full border px-6 py-2.5 text-sm font-semibold transition-colors ${
+          aria-pressed={liked}
+          className={`rounded-control text-body mt-6 inline-flex h-10 items-center gap-2 border px-4 font-semibold transition-colors ${
             liked
-              ? 'border-secondary bg-[#FFEDE9] text-secondary'
-              : 'border-gray-200 text-gray-600 hover:border-gray-300'
+              ? 'border-signal bg-paper text-signal'
+              : 'border-line bg-paper text-ink hover:bg-ground'
           }`}
         >
-          <Heart size={18} fill={liked ? 'currentColor' : 'none'} />
-          공감 {likeCount}
-        </button>
-      </div>
-
-      <hr className="my-6 border-gray-100" />
-
-      {/* 댓글 */}
-      <h2 className="text-base font-bold text-gray-900">댓글 {comments.length}</h2>
-      <ul className="mt-3 space-y-4">
-        {comments.length === 0 ? (
-          <li className="py-6 text-center text-sm text-gray-400">
-            첫 댓글을 남겨보세요.
-          </li>
-        ) : (
-          comments.map((c) => {
-            const isMine = Boolean(user?.id && c.author_id && user.id === c.author_id);
-            return (
-              <li key={c.id} className="flex items-start gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100">
-                  <UserIcon size={16} className="text-gray-400" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
-                    {c.author_nickname || '익명'}
-                    <span className="text-xs font-normal text-gray-400">
-                      {getTimeDiff({ createdAt: c.created_at })}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-sm whitespace-pre-wrap text-gray-600">
-                    {c.content}
-                  </p>
-                </div>
-                {isMine && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteComment(c.id)}
-                    aria-label="댓글 삭제"
-                    className="shrink-0 rounded p-1 text-gray-300 hover:text-secondary"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </li>
-            );
-          })
-        )}
-      </ul>
-
-      {/* 댓글 입력 바 */}
-      <div className="fixed right-0 bottom-16 left-0 z-40 border-t border-gray-100 bg-white px-4 py-3 md:static md:mt-6 md:border-0 md:px-0 md:py-0">
-        <div className="mx-auto flex max-w-[800px] items-center gap-2">
-          <input
-            value={commentInput}
-            onChange={(e) => setCommentInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleAddComment();
-            }}
-            placeholder="댓글을 입력하세요"
-            className="min-w-0 flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm outline-none placeholder:text-gray-400 focus:bg-gray-50"
+          <Heart
+            aria-hidden
+            size={18}
+            strokeWidth={1.75}
+            fill={liked ? 'currentColor' : 'none'}
           />
-          <button
-            type="button"
-            onClick={handleAddComment}
-            aria-label="댓글 등록"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white disabled:opacity-40"
-            disabled={!commentInput.trim() || commentSubmitting}
-          >
-            <Send size={18} />
-          </button>
+          공감 <span className="tabular-nums">{likeCount}</span>
+        </button>
+
+        <hr className="border-line my-6" />
+
+        <h2 className="text-lead text-ink font-bold">
+          댓글 <span className="tabular-nums">{comments.length}</span>
+        </h2>
+        {comments.length === 0 ? (
+          <p className="text-body text-slate mt-2">
+            아직 댓글이 없습니다. 아래 입력창에 첫 댓글을 남겨 보세요.
+          </p>
+        ) : (
+          <ul className="rounded-surface border-line bg-paper divide-line mt-3 divide-y border">
+            {comments.map((c) => {
+              const isMine = Boolean(user?.id && c.author_id && user.id === c.author_id);
+              return (
+                <li key={c.id} className="flex items-start gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-baseline gap-2">
+                      <span className="text-body text-ink font-semibold">
+                        {c.author_nickname || '익명'}
+                      </span>
+                      <time
+                        dateTime={c.created_at}
+                        className="text-caption text-slate tabular-nums"
+                      >
+                        {getTimeDiff({ createdAt: c.created_at })}
+                      </time>
+                    </p>
+                    <p className="text-body text-ink mt-0.5 whitespace-pre-wrap">
+                      {c.content}
+                    </p>
+                  </div>
+                  {isMine && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteComment(c.id)}
+                      className="rounded-control text-caption text-slate hover:text-lost -mr-1 shrink-0 px-1 py-0.5 transition-colors"
+                    >
+                      삭제
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {/* 댓글 입력 바: 모바일은 아래 내비 위에 붙는다. */}
+        <div className="border-line bg-paper fixed right-0 bottom-16 left-0 z-40 border-t px-4 py-3 md:static md:mt-4 md:border-0 md:bg-transparent md:p-0">
+          <div className="flex items-center gap-2">
+            <label htmlFor="comment-input" className="sr-only">
+              댓글
+            </label>
+            <input
+              id="comment-input"
+              value={commentInput}
+              onChange={(e) => setCommentInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleAddComment();
+              }}
+              placeholder="댓글을 입력하세요"
+              className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal h-11 min-w-0 flex-1 border px-3 outline-none transition-colors focus:ring-1"
+            />
+            <button
+              type="button"
+              onClick={handleAddComment}
+              disabled={!commentInput.trim() || commentSubmitting}
+              className="rounded-control bg-signal text-body hover:bg-signal/90 disabled:border-line disabled:bg-ground disabled:text-slate disabled:hover:bg-ground h-11 shrink-0 px-4 font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:border"
+            >
+              댓글 등록
+            </button>
+          </div>
         </div>
-      </div>
+      </article>
     </div>
   );
 };

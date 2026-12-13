@@ -1,17 +1,15 @@
-import { AllData } from '@/types/types';
+import { ItemPage, readTotal } from '@/types/types';
 import { API_BASE_URL, buildHeaders } from '@/lib/api/auth';
-
-const DEFAULT_IMAGE =
-  'https://www.lost112.go.kr/lostnfs/images/sub/img02_no_img.gif';
 
 export interface GetFoundItemsResponse {
   success: boolean;
   message?: string;
+  totalElements?: number;
   data: Array<
     {
       atcId: string;
       depPlace: string;
-      fdFilePathImg?: string;
+      fdFilePathImg?: string | null;
       fdPrdtNm: string;
       fdSbjt?: string;
       fdSn?: string;
@@ -22,9 +20,9 @@ export interface GetFoundItemsResponse {
 }
 
 export const getFoundItems = async (
-  page: number = 0,
-  size: number = 10
-): Promise<AllData[]> => {
+  page: number,
+  size: number
+): Promise<ItemPage> => {
   const response = await fetch(
     `${API_BASE_URL}/found-items?page=${page}&size=${size}`,
     { headers: buildHeaders() }
@@ -40,21 +38,21 @@ export const getFoundItems = async (
     throw new Error(json.message || '습득물 데이터 형식이 올바르지 않습니다.');
   }
 
-  return json.data.map((item) => ({
-    atcId: item.atcId,
-    depPlace: item.depPlace,
-    fdFilePathImg:
-      item.fdFilePathImg && item.fdFilePathImg !== ''
-        ? item.fdFilePathImg
-        : DEFAULT_IMAGE,
-    fdPrdtNm: item.fdPrdtNm,
-    fdSbjt: item.fdSbjt ?? '',
-    fdSn: item.fdSn ?? '',
-    fdYmd: item.fdYmd,
-    prdtClNm: item.prdtClNm,
-    rnum: '',
-    lstYmd: '',
-    lstPlace: '',
-    lstPrdtNm: ''
-  }));
+  return {
+    total: readTotal(json),
+    items: json.data.map((item) => ({
+      atcId: item.atcId,
+      depPlace: item.depPlace,
+      fdFilePathImg: item.fdFilePathImg ?? '',
+      fdPrdtNm: item.fdPrdtNm,
+      fdSbjt: item.fdSbjt ?? '',
+      fdSn: item.fdSn ?? '',
+      fdYmd: item.fdYmd,
+      prdtClNm: item.prdtClNm,
+      rnum: '',
+      lstYmd: '',
+      lstPlace: '',
+      lstPrdtNm: ''
+    }))
+  };
 };

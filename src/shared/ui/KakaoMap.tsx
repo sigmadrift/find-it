@@ -86,9 +86,9 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
 
           const content = document.createElement('div');
           content.className =
-            'flex bg-white text-black border border-black px-[12px] py-[4px]';
+            'flex rounded-control border border-line bg-paper px-2 py-1';
           const label = document.createElement('span');
-          label.className = 'text-xs';
+          label.className = 'text-caption text-ink';
           label.textContent = place;
           content.appendChild(label);
 
@@ -118,12 +118,19 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
     <div className={`relative ${className ?? ''}`}>
       <div ref={mapRef} className="absolute inset-0 h-full w-full" />
       {!mapReady && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gray-50 text-gray-400">
-          <MapPin size={26} className="text-gray-300" />
-          <p className="px-4 text-center text-xs font-medium text-gray-500">
-            {place || '위치 정보'}
-          </p>
-          <p className="text-[11px] text-gray-400">지도를 표시할 수 없어요</p>
+        <div className="bg-ground absolute inset-0 flex items-start gap-2 p-4">
+          <MapPin
+            aria-hidden
+            size={18}
+            strokeWidth={1.75}
+            className="text-slate mt-0.5 shrink-0"
+          />
+          <div>
+            <p className="text-body text-ink">{place || '위치 정보 없음'}</p>
+            <p className="text-caption text-slate mt-0.5">
+              지도를 표시하지 못했습니다.
+            </p>
+          </div>
         </div>
       )}
     </div>

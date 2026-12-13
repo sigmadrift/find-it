@@ -6,14 +6,13 @@ const SearchFindResult = () => {
   const { keyword } = useSearchStore();
   const query = useSearchFindInfinite(keyword, {
     enabled: keyword.trim() !== '',
-    query: { retry: false, staleTime: 0, gcTime: 1000 * 60 * 5 }
+    query: { retry: false, staleTime: 1000 * 60 * 5, gcTime: 1000 * 60 * 5 }
   });
 
   return (
     <SearchResultView
       itemType="get"
       keyword={keyword}
-      fallbackPath="/searchfind"
       query={query}
     />
   );

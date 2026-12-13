@@ -6,14 +6,13 @@ const SearchLostResult = () => {
   const { keyword } = useSearchStore();
   const query = useSearchLostInfinite(keyword, {
     enabled: keyword.trim() !== '',
-    query: { retry: false, staleTime: 0, gcTime: 1000 * 60 * 5 }
+    query: { retry: false, staleTime: 1000 * 60 * 5, gcTime: 1000 * 60 * 5 }
   });
 
   return (
     <SearchResultView
       itemType="lost"
       keyword={keyword}
-      fallbackPath="/searchlost"
       query={query}
     />
   );
