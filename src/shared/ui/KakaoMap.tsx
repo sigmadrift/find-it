@@ -58,12 +58,6 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
     const renderMap = () => {
       if (canceled) return;
       try {
-        const options = {
-          center: new kakao.maps.LatLng(33.450701, 126.570667),
-          level: 3
-        };
-
-        const map = new kakao.maps.Map(container, options);
         const ps = new kakao.maps.services.Places();
 
         ps.keywordSearch(place, (data: any, status: any) => {
@@ -76,12 +70,13 @@ const KakaoMap = ({ place, className }: KakaoMapProps) => {
             return; // 실패 → placeholder 유지
           }
 
+          // 지도는 장소를 찾은 뒤에만 만든다. 먼저 만들면 못 찾았을 때 엉뚱한 곳의 지도가 안내문을 덮는다.
           const coords = new kakao.maps.LatLng(
             parseFloat(data[0].y),
             parseFloat(data[0].x)
           );
 
-          map.setCenter(coords);
+          const map = new kakao.maps.Map(container, { center: coords, level: 3 });
           new kakao.maps.Marker({ map, position: coords });
 
           const content = document.createElement('div');
