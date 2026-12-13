@@ -13,7 +13,7 @@ const AppLayoutInner = () => {
   const navigate = useNavigate();
   const appUrl =
     (import.meta.env.VITE_APP_BASE_URL as string | undefined)?.trim() ||
-    'https://find-it.vercel.app/';
+    `${window.location.origin}/`;
   const headerConfig = useHeaderState();
   const { visible, ...headerProps } = headerConfig;
 
