@@ -1,49 +1,15 @@
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 
-const Main = () => {
-  return (
-    <div className="w-[375px] px-[30px]">
-      <ul className="mt-[51px] flex flex-col gap-[24px]">
-        <li className="transition-all duration-300 hover:rounded hover:bg-gray-100">
-          <a
-            href="https://github.com/ksyee"
-            className="flex flex-col gap-3 px-[10px] py-2"
-          >
-            <p className="text-lg">SEONYOUNG KANG</p>
-            <p className="text-xs text-gray-400">github@ksyee</p>
-          </a>
-        </li>
-        <li className="transition-all duration-300 hover:rounded hover:bg-gray-100">
-          <a
-            href="https://github.com/bellori729"
-            className="flex flex-col gap-3 px-[10px] py-2"
-          >
-            <p className="text-lg">JONGDEOK KIM</p>
-            <p className="text-xs text-gray-400">github@bellori729</p>
-          </a>
-        </li>
-        <li className="transition-all duration-300 hover:rounded hover:bg-gray-100">
-          <a
-            href="https://github.com/zooyaam"
-            className="flex flex-col gap-3 px-[10px] py-2"
-          >
-            <p className="text-lg">YUNJOO CHO</p>
-            <p className="text-xs text-gray-400">github@zooyaam</p>
-          </a>
-        </li>
-        <li className="transition-all duration-300 hover:rounded hover:bg-gray-100">
-          <a
-            href="https://www.instagram.com/jujung.hyn/"
-            className="flex flex-col gap-3 px-[10px] py-2"
-          >
-            <p className="text-lg">HYUNJU JUNG</p>
-            <p className="text-xs text-gray-400">instagram@jujung.hyn</p>
-          </a>
-        </li>
-      </ul>
-    </div>
-  );
-};
+const PEOPLE = [
+  { name: 'Seonyoung Kang', href: 'https://github.com/ksyee', handle: 'github.com/ksyee' },
+  { name: 'Jongdeok Kim', href: 'https://github.com/bellori729', handle: 'github.com/bellori729' },
+  { name: 'Yunjoo Cho', href: 'https://github.com/zooyaam', handle: 'github.com/zooyaam' },
+  {
+    name: 'Hyunju Jung',
+    href: 'https://www.instagram.com/jujung.hyn/',
+    handle: 'instagram.com/jujung.hyn'
+  }
+];
 
 const Credit = () => {
   useHeaderConfig(
@@ -56,8 +22,28 @@ const Credit = () => {
   );
 
   return (
-    <div className="flex w-full flex-col items-center">
-      <Main />
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
+          만든 사람들
+        </h1>
+        <ul className="rounded-surface border-line bg-paper divide-line max-w-[640px] divide-y overflow-hidden border md:mt-6">
+          {PEOPLE.map((person) => (
+            <li
+              key={person.href}
+              className="hover:bg-ground has-[a:focus-visible]:outline-signal relative px-4 py-3 transition-colors has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2"
+            >
+              <a
+                href={person.href}
+                className="text-lead text-ink block font-semibold outline-none after:absolute after:inset-0 after:content-['']"
+              >
+                {person.name}
+              </a>
+              <p className="text-body text-slate">{person.handle}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 };

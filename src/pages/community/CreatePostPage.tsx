@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Camera, ImagePlus, MapPin, X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import {
   createCommunityPost,
   fetchCommunityPostById,
@@ -10,10 +10,12 @@ import {
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 import { logger } from '@/lib/utils/logger';
-import FilterChip from '@/shared/ui/FilterChip';
+import Segmented from '@/shared/ui/Segmented';
 
 const CATEGORIES = ['습득', '분실', '후기', '질문'];
 const MAX_IMAGES = 5;
+const INPUT =
+  'rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal h-11 w-full border px-3 outline-none transition-colors focus:ring-1';
 
 const CreatePost = () => {
   const navigate = useNavigate();
@@ -147,20 +149,20 @@ const CreatePost = () => {
   useHeaderConfig(
     () => ({
       isShowPrev: true,
-      children: isEdit ? '글 수정' : '글쓰기',
+      children: isEdit ? '글 수정' : '글 쓰기',
       isShowSubmit: isReady && !submitting && !uploading,
       onSubmitClick: handleSubmit,
-      submitLabel: '완료'
+      submitLabel: isEdit ? '저장' : '등록'
     }),
     [isEdit, isReady, submitting, uploading, handleSubmit]
   );
 
-  const notReady = () => alert('준비 중인 기능입니다.');
-
   if (loading) return null;
 
+  const canSubmit = isReady && !submitting && !uploading;
+
   return (
-    <div className="min-h-nav-safe bg-white">
+    <div className="min-h-nav-safe">
       <input
         ref={fileInputRef}
         type="file"
@@ -169,106 +171,108 @@ const CreatePost = () => {
         hidden
         onChange={handleFiles}
       />
-      <div className="mx-auto w-full max-w-[800px] px-4 pb-28 md:px-6 md:pb-12">
-        {/* 카테고리 칩 */}
-        <div className="flex gap-2 pt-4 md:pt-6">
-          {CATEGORIES.map((cat) => (
-            <FilterChip
-              key={cat}
-              size="sm"
-              active={category === cat}
-              onClick={() => setCategory(cat)}
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-24 md:px-6 md:pt-10">
+        <h1 className="text-display text-ink mb-6 hidden font-bold md:block">
+          {isEdit ? '글 수정' : '글 쓰기'}
+        </h1>
+
+        <div className="max-w-[440px] space-y-5">
+          <div>
+            <p className="text-body text-ink mb-2 font-semibold">분류</p>
+            <Segmented
+              label="분류"
+              options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              value={category}
+              onChange={setCategory}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="post-title"
+              className="text-body text-ink mb-2 block font-semibold"
             >
-              {cat}
-            </FilterChip>
-          ))}
-        </div>
+              제목
+            </label>
+            <input
+              id="post-title"
+              type="text"
+              placeholder="제목을 입력하세요"
+              value={titleValue}
+              onChange={(e) => setTitleValue(e.target.value)}
+              className={INPUT}
+            />
+          </div>
 
-        {/* 제목 */}
-        <input
-          type="text"
-          placeholder="제목을 입력하세요"
-          value={titleValue}
-          onChange={(e) => setTitleValue(e.target.value)}
-          className="mt-5 w-full border-b border-gray-100 pb-3 text-xl font-bold text-gray-900 outline-none placeholder:text-gray-350"
-        />
+          <div>
+            <label
+              htmlFor="post-body"
+              className="text-body text-ink block font-semibold"
+            >
+              내용
+            </label>
+            <p id="post-body-help" className="text-caption text-slate mt-0.5 mb-2">
+              잃어버리거나 주운 장소와 물건의 특징을 적으면 찾는 데 도움이 됩니다.
+            </p>
+            <textarea
+              id="post-body"
+              aria-describedby="post-body-help"
+              placeholder="내용을 입력하세요"
+              value={bodyValue}
+              onChange={(e) => setBodyValue(e.target.value)}
+              className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal min-h-[220px] w-full resize-y border px-3 py-2.5 outline-none transition-colors focus:ring-1 md:min-h-[300px]"
+            />
+          </div>
 
-        {/* 내용 */}
-        <textarea
-          placeholder="내용을 입력하세요. 분실/습득 장소와 특징을 적으면 찾을 확률이 높아져요."
-          value={bodyValue}
-          onChange={(e) => setBodyValue(e.target.value)}
-          className="mt-4 min-h-[220px] w-full resize-none text-[15px] leading-7 text-gray-700 outline-none placeholder:text-gray-350 md:min-h-[300px]"
-        />
-
-        {/* 이미지 첨부 */}
-        <div className="mt-2 flex flex-wrap gap-2">
-          {imageUrls.map((url) => (
-            <div key={url} className="relative h-20 w-20">
-              <img
-                src={url}
-                alt="첨부 이미지"
-                className="h-full w-full rounded-lg object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => removeImage(url)}
-                aria-label="이미지 삭제"
-                className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900/70 text-white"
-              >
-                <X size={12} />
-              </button>
+          <div>
+            <p className="text-body text-ink font-semibold">사진</p>
+            <p className="text-caption text-slate mt-0.5 mb-2">
+              {MAX_IMAGES}장까지 붙일 수 있습니다. 한 장에 5MB 이하만 올라갑니다.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {imageUrls.map((url) => (
+                <div key={url} className="relative h-20 w-20">
+                  <img
+                    src={url}
+                    alt="첨부 이미지"
+                    className="rounded-control border-line h-full w-full border object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(url)}
+                    aria-label="이미지 삭제"
+                    className="rounded-control border-line bg-paper text-ink hover:bg-ground absolute top-1 right-1 flex h-6 w-6 items-center justify-center border transition-colors"
+                  >
+                    <X aria-hidden size={14} strokeWidth={1.75} />
+                  </button>
+                </div>
+              ))}
+              {imageUrls.length < MAX_IMAGES && (
+                <button
+                  type="button"
+                  onClick={pickImages}
+                  disabled={uploading}
+                  aria-label={`사진 추가, ${imageUrls.length}/${MAX_IMAGES}장`}
+                  className="rounded-control border-line bg-paper text-slate hover:border-signal hover:text-signal disabled:hover:border-line disabled:hover:text-slate flex h-20 w-20 flex-col items-center justify-center gap-1 border border-dashed transition-colors disabled:cursor-not-allowed"
+                >
+                  <ImagePlus aria-hidden size={20} strokeWidth={1.75} />
+                  <span className="text-caption tabular-nums">
+                    {uploading
+                      ? '올리는 중'
+                      : `${imageUrls.length}/${MAX_IMAGES}`}
+                  </span>
+                </button>
+              )}
             </div>
-          ))}
-          {imageUrls.length < MAX_IMAGES && (
-            <button
-              type="button"
-              onClick={pickImages}
-              disabled={uploading}
-              className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-gray-300 text-gray-400 hover:border-primary hover:text-primary disabled:opacity-50"
-            >
-              <ImagePlus size={20} />
-              <span className="text-[11px]">
-                {uploading ? '업로드중' : `${imageUrls.length}/${MAX_IMAGES}`}
-              </span>
-            </button>
-          )}
-        </div>
+          </div>
 
-        {/* 데스크탑 제출 */}
-        <div className="mt-4 hidden justify-end md:flex">
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!isReady || submitting || uploading}
-            className={`rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-colors ${
-              isReady && !submitting && !uploading
-                ? 'bg-primary hover:bg-primary/90'
-                : 'bg-gray-300'
-            }`}
+            disabled={!canSubmit}
+            className="rounded-control bg-signal text-body hover:bg-signal/90 disabled:border-line disabled:bg-ground disabled:text-slate disabled:hover:bg-ground h-11 w-full px-4 font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:border"
           >
-            {isEdit ? '수정 완료' : '게시하기'}
-          </button>
-        </div>
-      </div>
-
-      {/* 하단 툴바 (모바일 고정) */}
-      <div className="fixed right-0 bottom-16 left-0 z-40 border-t border-gray-100 bg-white px-4 py-3 md:hidden">
-        <div className="flex items-center gap-5 text-sm text-gray-600">
-          <button
-            type="button"
-            onClick={pickImages}
-            disabled={uploading}
-            className="flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Camera size={18} /> 사진
-          </button>
-          <button
-            type="button"
-            onClick={notReady}
-            className="flex items-center gap-1.5"
-          >
-            <MapPin size={18} /> 위치
+            {isEdit ? '수정 내용 저장' : '글 등록'}
           </button>
         </div>
       </div>

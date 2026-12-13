@@ -6,6 +6,9 @@ import { logger } from '@/lib/utils/logger';
 
 type Status = 'ready' | 'success' | 'error';
 
+const INPUT =
+  'rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal mt-1.5 h-11 w-full border px-3 outline-none transition-colors focus:ring-1';
+
 const passwordRegex = /^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/;
 
 const PasswordResetFormCard = ({ token }: { token: string }) => {
@@ -23,11 +26,11 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
     setFormError(null);
 
     if (!passwordRegex.test(password)) {
-      setFormError('영어, 숫자, 특수문자를 포함한 8자 이상의 비밀번호를 입력해주세요.');
+      setFormError('영어, 숫자, 특수문자를 넣어 8자 이상으로 정하세요.');
       return;
     }
     if (password !== passwordConfirm) {
-      setFormError('비밀번호가 일치하지 않습니다.');
+      setFormError('두 비밀번호가 서로 다릅니다.');
       return;
     }
 
@@ -41,7 +44,7 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
       logger.error('비밀번호 재설정 실패', error);
       setStatus('error');
       setErrorMessage(
-        '링크가 만료되었거나 이미 사용되었습니다. 다시 요청해주세요.'
+        '링크가 만료됐거나 이미 쓰였습니다. 재설정 메일을 다시 요청하세요.'
       );
     } finally {
       setIsSubmitting(false);
@@ -50,25 +53,23 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
 
   if (status === 'success') {
     return (
-      <section className="rounded-3xl bg-white p-6 text-center shadow-sm md:p-8">
-        <p className="text-sm text-primary">비밀번호가 변경되었어요!</p>
-        <h2 className="mt-2 text-2xl font-bold text-gray-900">
-          다시 로그인을 진행해 주세요.
-        </h2>
-        <p className="mt-3 text-sm text-gray-500">
-          새로운 비밀번호로 바로 로그인하거나 홈으로 돌아갈 수 있어요.
+      <section>
+        <h1 className="text-title text-ink md:text-display font-bold">
+          비밀번호를 바꿨습니다
+        </h1>
+        <p className="text-body text-slate mt-2">
+          새 비밀번호로 로그인하세요.
         </p>
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-6 flex flex-col gap-2">
           <ButtonVariable
-            buttonText="로그인 하기"
+            buttonText="로그인"
             variant="submit"
             type="button"
             onClick={() => navigate('/signin')}
           />
           <ButtonVariable
-            buttonText="메인으로 돌아가기"
+            buttonText="홈으로"
             variant="lineStyle"
-            type="button"
             onClick={() => navigate('/')}
           />
         </div>
@@ -78,16 +79,15 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
 
   if (status === 'error') {
     return (
-      <section className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
-        <h2 className="text-xl font-bold text-gray-900">
-          비밀번호 재설정을 진행할 수 없어요
-        </h2>
-        <p className="mt-3 text-sm text-gray-500">{errorMessage}</p>
-        <div className="mt-6 flex flex-col gap-3">
+      <section>
+        <h1 className="text-title text-ink md:text-display font-bold">
+          비밀번호를 바꾸지 못했습니다
+        </h1>
+        <p className="text-body text-slate mt-2">{errorMessage}</p>
+        <div className="mt-6">
           <ButtonVariable
-            buttonText="로그인 화면으로"
+            buttonText="로그인 화면으로 가기"
             variant="lineStyle"
-            type="button"
             onClick={() => navigate('/signin')}
           />
         </div>
@@ -96,18 +96,18 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
   }
 
   return (
-    <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm md:p-8">
-      <div className="mb-6 space-y-2">
-        <h2 className="text-2xl font-bold text-gray-900">비밀번호 재설정</h2>
-        <p className="text-sm text-gray-400">
-          새로운 비밀번호를 입력하고 확인을 눌러주세요.
-        </p>
-      </div>
+    <section>
+      <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
+        비밀번호 재설정
+      </h1>
+      <p className="text-body text-slate md:mt-2">
+        새 비밀번호를 두 번 입력하세요.
+      </p>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit}>
         <div>
           <label
-            className="text-sm font-medium text-gray-800"
+            className="text-body text-ink font-semibold"
             htmlFor="new-password"
           >
             새 비밀번호
@@ -115,15 +115,15 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
           <input
             id="new-password"
             type="password"
-            className="mt-2 w-full rounded-xl bg-gray-100 p-4 text-sm outline-none focus:bg-gray-50"
-            placeholder="영어, 숫자, 특수문자를 포함한 8자 이상"
+            className={INPUT}
+            placeholder="영어, 숫자, 특수문자를 넣어 8자 이상"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
         <div>
           <label
-            className="text-sm font-medium text-gray-800"
+            className="text-body text-ink font-semibold"
             htmlFor="confirm-password"
           >
             새 비밀번호 확인
@@ -131,19 +131,25 @@ const PasswordResetFormCard = ({ token }: { token: string }) => {
           <input
             id="confirm-password"
             type="password"
-            className="mt-2 w-full rounded-xl bg-gray-100 p-4 text-sm outline-none focus:bg-gray-50"
-            placeholder="다시 한 번 입력해주세요"
+            className={INPUT}
+            placeholder="한 번 더 입력"
             value={passwordConfirm}
             onChange={(e) => setPasswordConfirm(e.target.value)}
           />
         </div>
 
-        {formError && <p className="text-sm text-red-500">{formError}</p>}
+        {formError && (
+          <p role="alert" className="text-caption text-lost">
+            {formError}
+          </p>
+        )}
 
-        <ButtonVariable
-          buttonText={isSubmitting ? '처리 중...' : '비밀번호 변경하기'}
-          variant={isSubmitting ? 'disabled' : 'submit'}
-        />
+        <div className="mt-2">
+          <ButtonVariable
+            buttonText={isSubmitting ? '바꾸는 중' : '비밀번호 바꾸기'}
+            variant={isSubmitting ? 'disabled' : 'submit'}
+          />
+        </div>
       </form>
     </section>
   );

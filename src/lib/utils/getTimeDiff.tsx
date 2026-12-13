@@ -19,58 +19,22 @@ const normalizeToUtc = (value: string): string => {
   return v;
 };
 
-export const getTimeDiff = ({ createdAt }: timeProps) => {
-  const milliSeconds =
-    new Date().getTime() - new Date(normalizeToUtc(createdAt)).getTime();
-  const seconds = milliSeconds / 1000;
+/** 지금으로부터 얼마 전인지("3분 전"). 글자 모양은 쓰는 곳이 정한다. */
+export const getTimeDiff = ({ createdAt }: timeProps): string => {
+  const seconds =
+    (new Date().getTime() - new Date(normalizeToUtc(createdAt)).getTime()) /
+    1000;
 
-  if (seconds < 60) {
-    return <span className="text-[10px] text-gray-450">방금 전</span>;
-  }
-
+  if (seconds < 60) return '방금 전';
   const minutes = seconds / 60;
-  if (minutes < 60) {
-    return (
-      <span className="text-[10px] text-gray-450">
-        {Math.floor(minutes)}분 전
-      </span>
-    );
-  }
-
+  if (minutes < 60) return `${Math.floor(minutes)}분 전`;
   const hours = minutes / 60;
-  if (hours < 24) {
-    return (
-      <span className="text-[10px] text-gray-450">
-        {Math.floor(hours)}시간 전
-      </span>
-    );
-  }
-
+  if (hours < 24) return `${Math.floor(hours)}시간 전`;
   const days = hours / 24;
-  if (days < 7) {
-    return (
-      <span className="text-[10px] text-gray-450">{Math.floor(days)}일 전</span>
-    );
-  }
-
+  if (days < 7) return `${Math.floor(days)}일 전`;
   const weeks = days / 7;
-  if (weeks < 5) {
-    return (
-      <span className="text-[10px] text-gray-450">{Math.floor(weeks)}주 전</span>
-    );
-  }
-
+  if (weeks < 5) return `${Math.floor(weeks)}주 전`;
   const months = days / 30;
-  if (months < 12) {
-    return (
-      <span className="text-[10px] text-gray-450">
-        {Math.floor(months)}개월 전
-      </span>
-    );
-  }
-
-  const years = days / 365;
-  return (
-    <span className="text-[10px] text-gray-450">{Math.floor(years)}년 전</span>
-  );
+  if (months < 12) return `${Math.floor(months)}개월 전`;
+  return `${Math.floor(days / 365)}년 전`;
 };

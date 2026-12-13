@@ -1,110 +1,94 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import ItemBox from '@/entities/item/ui/ItemBox';
-import Skeleton from '@/entities/item/ui/Skeleton';
-import QueryState from '@/shared/ui/QueryState';
+import { Link, useNavigate } from 'react-router-dom';
+import type { ItemKind } from '@/entities/item/model/itemRow';
+import SearchBar from '@/features/search/ui/SearchBar';
+import SiteFooter from '@/widgets/footer/ui/SiteFooter';
+import ItemResults, {
+  type ItemPagesQuery
+} from '@/widgets/item-list/ui/ItemResults';
 import EmptyState from '@/shared/ui/EmptyState';
-import { useInfiniteScroll } from '@/shared/hooks/useInfiniteScroll';
-import { useProgressIndicator } from '@/shared/hooks/useProgressIndicator';
+import useScrollRestoration from '@/shared/hooks/useScrollRestoration';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
-import type { AllData } from '@/types/types';
+
+const KIND = {
+  get: { label: '습득물', listPath: '/getlist' },
+  lost: { label: '분실물', listPath: '/lostlist' }
+} as const;
 
 interface SearchResultViewProps {
-  itemType: 'get' | 'lost';
+  itemType: ItemKind;
   keyword: string;
-  fallbackPath: string;
-  query: {
-    data?: { pages: AllData[][] };
-    fetchNextPage: () => void;
-    hasNextPage?: boolean;
-    isFetchingNextPage: boolean;
-    isLoading: boolean;
-    isError: boolean;
-    refetch?: () => void;
-  };
+  query: ItemPagesQuery;
 }
 
 const SearchResultView = ({
   itemType,
   keyword,
-  fallbackPath,
   query
 }: SearchResultViewProps) => {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    isLoading,
-    isError,
-    refetch
-  } = query;
-
-  const items = data?.pages?.flatMap((page) => page) ?? [];
-  useProgressIndicator(isFetchingNextPage);
-  useInfiniteScroll(
-    scrollRef,
-    { hasNextPage, isFetchingNextPage, fetchNextPage },
-    [items.length]
-  );
+  const { label, listPath } = KIND[itemType];
+  // 검색어마다 따로 기억한다. 상세에 갔다가 돌아오면 같은 자리로 온다.
+  useScrollRestoration(scrollRef, `search-${itemType}-${keyword}`);
 
   const enabled = keyword.trim() !== '';
+  // 검색어 없이 들어오면(새로고침 등) 목록으로 보낸다. 목록 위에 검색창이 있다.
   useEffect(() => {
-    if (!enabled) navigate(fallbackPath);
-  }, [enabled, fallbackPath, navigate]);
+    if (!enabled) navigate(listPath, { replace: true });
+  }, [enabled, listPath, navigate]);
 
   useHeaderConfig(
-    () => ({ isShowPrev: true, empty: true, children: '검색결과' }),
+    () => ({ isShowPrev: true, empty: true, children: '검색 결과' }),
     []
   );
 
-  const loadingFallback = (
-    <div className="mx-auto w-full max-w-[1280px] px-4 pt-6 md:px-6">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <Skeleton key={i} />
-      ))}
-    </div>
-  );
+  const linkClass = 'text-signal underline-offset-4 hover:underline';
 
   return (
-    <QueryState
-      isLoading={isLoading}
-      isError={isError}
-      onRetry={refetch}
-      loadingFallback={loadingFallback}
-    >
-      <div ref={scrollRef} className="h-nav-safe overflow-auto bg-white">
-        <div className="mx-auto w-full max-w-[1280px] px-4 pb-10 md:px-6">
-          <div className="pt-4 md:pt-8">
-            <h1 className="text-xl font-extrabold text-gray-900">검색 결과</h1>
-            <p className="mt-1 text-sm text-gray-450">
-              {keyword && (
-                <span className="font-semibold text-primary">‘{keyword}’ </span>
-              )}
-              총 {items.length}건
-            </p>
-          </div>
-
-          {items.length > 0 ? (
-            <ul className="mt-2 grid grid-cols-1 gap-0 md:mt-6 lg:grid-cols-4 lg:gap-4">
-              {items.map((item, index) => (
-                <li key={`${item.atcId}-${index}`}>
-                  <ItemBox item={item} itemType={itemType} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              title="검색 결과가 없습니다."
-              description="조건을 조정해 다시 시도해 주세요."
+    <div ref={scrollRef} className="h-nav-safe overflow-auto">
+      <div className="mx-auto w-full max-w-[1120px] px-4 md:px-6">
+        <div className="pt-5 md:pt-10">
+          <div className="md:max-w-[640px]">
+            <SearchBar
+              key={`${itemType}-${keyword}`}
+              defaultKind={itemType}
+              defaultKeyword={keyword}
             />
-          )}
-          {isFetchingNextPage && <div className="py-8" />}
+          </div>
+          <h1 className="text-lead text-ink md:text-title mt-6 font-bold md:mt-8">
+            ‘{keyword}’ {label} 검색 결과
+          </h1>
         </div>
+
+        <div className="mt-2">
+          <ItemResults
+            kind={itemType}
+            query={query}
+            empty={
+              <EmptyState
+                title={`‘${keyword}’에 맞는 ${label}이 없습니다.`}
+                description="물건 종류나 장소 이름처럼 더 짧은 낱말로 검색해 보세요."
+                action={
+                  <>
+                    <Link to={listPath} className={linkClass}>
+                      {label} 전체 보기
+                    </Link>
+                    {itemType === 'get' && (
+                      <Link to="/notification" className={linkClass}>
+                        키워드 알림 등록
+                      </Link>
+                    )}
+                  </>
+                }
+              />
+            }
+          />
+        </div>
+
+        <SiteFooter />
       </div>
-    </QueryState>
+    </div>
   );
 };
 

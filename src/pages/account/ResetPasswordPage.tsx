@@ -30,16 +30,13 @@ const ResetPasswordPage = () => {
   }
 
   return (
-    <div className="min-h-nav-safe flex w-full flex-col items-center bg-white">
-      <main
-        id="main-content"
-        className="flex w-full flex-1 items-start justify-center px-4 pt-12 pb-24"
-      >
-        <div className="w-full max-w-md">
+    <main id="main-content" className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <div className="max-w-[440px]">
           <PasswordResetFormCard token={resetToken as string} />
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 };
 

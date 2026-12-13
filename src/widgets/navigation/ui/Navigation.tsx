@@ -11,19 +11,20 @@ interface TabDef {
   matches: string[];
 }
 
-const TABS: TabDef[] = [
-  { label: '홈', to: '/', icon: Home, matches: ['/'] },
+const HOME_TAB: TabDef = { label: '홈', to: '/', icon: Home, matches: ['/'] };
+
+const SECTION_TABS: TabDef[] = [
   {
     label: '습득물',
     to: '/getlist',
     icon: Box,
-    matches: ['/getlist', '/searchfind']
+    matches: ['/getlist', '/searchfindresult']
   },
   {
     label: '분실물',
     to: '/lostlist',
     icon: Tag,
-    matches: ['/lostlist', '/searchlost']
+    matches: ['/lostlist', '/searchlostresult']
   },
   {
     label: '게시판',
@@ -59,61 +60,58 @@ const Navigation = () => {
     );
 
   const myTo = isLoggedIn ? '/mypage' : '/signin';
-  const avatarInitial = displayName ? displayName.charAt(0) : '나';
 
   return (
     <>
       {/* 데스크탑 상단 네비게이션 */}
-      <nav className="fixed top-0 right-0 left-0 z-50 hidden border-b border-gray-200 bg-white md:block">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6">
-          <div className="flex items-center gap-7">
-            <Link to="/" aria-label="홈으로 이동">
-              <BrandLogo size={30} />
+      <nav className="fixed top-0 right-0 left-0 z-50 hidden border-b border-line bg-paper md:block">
+        <div className="mx-auto flex h-16 max-w-[1120px] items-stretch justify-between px-6">
+          <div className="flex items-stretch gap-8">
+            <Link to="/" aria-label="찾아줘 홈" className="flex items-center">
+              <BrandLogo />
             </Link>
-            <div className="flex items-center gap-1">
-              {TABS.map((tab) => (
-                <Link
-                  key={tab.to}
-                  to={tab.to}
-                  className={`rounded-full px-4 py-2 text-[15px] font-semibold transition-colors ${
-                    isActive(tab.matches)
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-gray-500 hover:text-primary'
-                  }`}
-                >
-                  {tab.label}
-                </Link>
-              ))}
+            <div className="flex items-stretch gap-6">
+              {SECTION_TABS.map((tab) => {
+                const active = isActive(tab.matches);
+                return (
+                  <Link
+                    key={tab.to}
+                    to={tab.to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`-mb-px flex items-center border-b-2 text-lead font-semibold transition-colors ${
+                      active
+                        ? 'border-signal text-ink'
+                        : 'border-transparent text-slate hover:text-ink'
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <Link
               to="/notification"
-              aria-label="알림"
-              className="text-gray-450 transition-colors hover:text-primary"
+              className="flex items-center gap-1.5 text-body text-slate transition-colors hover:text-ink"
             >
-              <Bell size={22} />
+              <Bell size={16} aria-hidden />
+              알림
             </Link>
 
             {isLoggedIn ? (
               <Link
                 to="/mypage"
-                className={`flex items-center gap-2 rounded-full py-1 pr-3 pl-1 transition-colors ${
-                  isMyActive() ? 'bg-primary/10' : 'hover:bg-gray-100'
-                }`}
+                aria-current={isMyActive() ? 'page' : undefined}
+                className="flex h-9 items-center rounded-control border border-line px-3 text-body font-semibold text-ink transition-colors hover:bg-ground"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-                  {avatarInitial}
-                </span>
-                <span className="text-sm font-semibold text-gray-700">
-                  {displayName || '마이페이지'}
-                </span>
+                {displayName || '내 정보'}
               </Link>
             ) : (
               <Link
                 to="/signin"
-                className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+                className="flex h-9 items-center rounded-control border border-line px-4 text-body font-semibold text-ink transition-colors hover:bg-ground"
               >
                 로그인
               </Link>
@@ -123,32 +121,34 @@ const Navigation = () => {
       </nav>
 
       {/* 모바일 하단 탭바 */}
-      <nav className="fixed right-0 bottom-0 left-0 z-50 border-t border-gray-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed right-0 bottom-0 left-0 z-50 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid h-16 grid-cols-5">
-          {TABS.map((tab) => {
+          {[HOME_TAB, ...SECTION_TABS].map((tab) => {
             const active = isActive(tab.matches);
             const Icon = tab.icon;
             return (
               <Link
                 key={tab.to}
                 to={tab.to}
+                aria-current={active ? 'page' : undefined}
                 className={`flex flex-col items-center justify-center gap-1 ${
-                  active ? 'text-primary' : 'text-gray-400'
+                  active ? 'text-signal' : 'text-slate'
                 }`}
               >
-                <Icon size={22} strokeWidth={active ? 2.4 : 2} />
-                <span className="text-[11px] font-medium">{tab.label}</span>
+                <Icon size={22} strokeWidth={active ? 2.2 : 1.75} />
+                <span className="text-caption font-medium">{tab.label}</span>
               </Link>
             );
           })}
           <Link
             to={myTo}
+            aria-current={isMyActive() ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-1 ${
-              isMyActive() ? 'text-primary' : 'text-gray-400'
+              isMyActive() ? 'text-signal' : 'text-slate'
             }`}
           >
-            <User size={22} strokeWidth={isMyActive() ? 2.4 : 2} />
-            <span className="text-[11px] font-medium">MY</span>
+            <User size={22} strokeWidth={isMyActive() ? 2.2 : 1.75} />
+            <span className="text-caption font-medium">내 정보</span>
           </Link>
         </div>
       </nav>

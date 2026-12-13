@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
-import { getTimeDiff } from '@/lib/utils/getTimeDiff';
 import { searchCommunityPosts, CommunityPost } from '@/lib/api/community';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 import { logger } from '@/lib/utils/logger';
-import PostTagBadge from '@/shared/ui/PostTagBadge';
+import PostTable from '@/widgets/community/ui/PostTable';
+import EmptyState from '@/shared/ui/EmptyState';
 
 const SearchPost = () => {
   const [inputValue, setInputValue] = useState('');
   const [data, setData] = useState<CommunityPost[]>([]);
-  const [showNoResult, setShowNoResult] = useState(false);
+  // 결과가 없을 때 무엇을 찾았는지 보여 주려고 검색한 낱말을 둔다.
+  const [noResultFor, setNoResultFor] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -24,10 +24,10 @@ const SearchPost = () => {
         const sanitized = inputValue.trim().replace(/"/g, '\\"');
         const result = await searchCommunityPosts(sanitized);
         setData(result);
-        setShowNoResult(result.length === 0);
+        setNoResultFor(result.length === 0 ? inputValue.trim() : null);
       } else {
         setData([]);
-        setShowNoResult(false);
+        setNoResultFor(null);
       }
     } catch (error) {
       logger.error('게시물 검색 통신 에러', error);
@@ -40,53 +40,58 @@ const SearchPost = () => {
   );
 
   return (
-    <div className="min-h-nav-safe bg-white">
-      <div className="mx-auto w-full max-w-[800px] px-4 pt-4 pb-24 md:px-6 md:pt-6">
-        <form onSubmit={submitInput}>
-          <div className="flex items-center gap-2.5 rounded-full bg-gray-100 px-4 py-3">
-            <Search size={20} className="shrink-0 text-gray-400" />
-            <input
-              ref={inputRef}
-              type="search"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="게시물 검색"
-              className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-gray-400"
-            />
-          </div>
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-24 md:px-6 md:pt-10">
+        <h1 className="text-display text-ink mb-6 hidden font-bold md:block">
+          게시물 검색
+        </h1>
+
+        <form
+          role="search"
+          onSubmit={submitInput}
+          className="rounded-control border-line bg-paper focus-within:border-signal focus-within:ring-signal flex h-12 max-w-[760px] items-stretch border focus-within:ring-1"
+        >
+          <input
+            ref={inputRef}
+            type="search"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder="검색어를 입력하세요"
+            aria-label="게시물 검색어"
+            enterKeyHint="search"
+            className="text-lead text-ink placeholder:text-slate min-w-0 flex-1 bg-transparent px-3 outline-none md:px-4"
+          />
+          <button
+            type="submit"
+            className="rounded-r-control bg-signal text-body hover:bg-signal/90 -my-px -mr-px shrink-0 px-5 font-semibold text-white transition-colors md:px-7"
+          >
+            검색
+          </button>
         </form>
 
-        <div className="mt-2">
+        <div className="mt-5 md:mt-6">
           {data.length > 0 ? (
-            data.map((post) => (
-              <Link
-                key={post.id}
-                to={`/postdetail/${post.id}`}
-                className="block border-b border-gray-100 py-4 active:bg-gray-50"
-              >
-                <div className="flex items-center gap-2 text-xs text-gray-400">
-                  <PostTagBadge tag={post.tag} />
-                  <span className="font-medium text-gray-600">
-                    {post.author_nickname || '익명'}
-                  </span>
-                  <span>· {getTimeDiff({ createdAt: post.created_at })}</span>
-                </div>
-                <h3 className="mt-1.5 truncate text-[16px] font-bold text-gray-900">
-                  {post.title}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-gray-500">
-                  {post.content}
-                </p>
-              </Link>
-            ))
-          ) : showNoResult ? (
-            <p className="py-16 text-center text-sm text-gray-400">
-              검색 결과가 없습니다.
-            </p>
+            <PostTable posts={data} />
+          ) : noResultFor !== null ? (
+            <EmptyState
+              title={`'${noResultFor}'에 맞는 게시물이 없습니다.`}
+              description="다른 낱말로 검색하거나 게시판 전체를 둘러보세요."
+              action={
+                <Link
+                  to="/postlist"
+                  className="text-signal underline-offset-4 hover:underline"
+                >
+                  게시판으로 가기
+                </Link>
+              }
+            />
           ) : (
-            <p className="py-16 text-center text-sm text-gray-400">
-              검색어를 입력해 주세요.
-            </p>
+            <Link
+              to="/postlist"
+              className="text-body text-signal underline-offset-4 hover:underline"
+            >
+              게시판 전체 보기
+            </Link>
           )}
         </div>
       </div>

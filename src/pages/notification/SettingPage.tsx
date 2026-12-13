@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import ModalComp from '@/shared/ui/modal/ModalComp';
+import EmptyState from '@/shared/ui/EmptyState';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { updateProfile } from '@/lib/api/profile';
 import { logger } from '@/lib/utils/logger';
@@ -12,17 +13,18 @@ const Keyword = ({
   keyword: string;
   onDelete: (keyword: string) => void;
 }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF1FF] py-1.5 pr-2 pl-3.5 text-sm font-medium text-primary">
-    {keyword}
+  <li className="flex items-center gap-3 px-4 py-2">
+    <span className="text-lead text-ink min-w-0 flex-1 truncate">{keyword}</span>
     <button
       type="button"
       onClick={() => onDelete(keyword)}
       aria-label={`${keyword} 삭제`}
-      className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/15"
+      className="rounded-control text-body text-slate hover:bg-ground hover:text-lost -mr-2 flex h-9 shrink-0 items-center gap-1 px-2 transition-colors"
     >
-      <X size={11} />
+      <X aria-hidden size={16} strokeWidth={1.75} />
+      삭제
     </button>
-  </span>
+  </li>
 );
 
 const Setting = () => {
@@ -79,55 +81,56 @@ const Setting = () => {
 
   return (
     <div>
-      {/* 안내 배너 */}
-      <div className="flex gap-3 rounded-2xl bg-[#EAF1FF] p-4">
-        <Bell size={20} className="mt-0.5 shrink-0 text-primary" />
-        <p className="text-sm leading-relaxed text-gray-600">
-          찾는 물건의 키워드를 등록하면, 새 습득물이 올라올 때마다 바로 알림을
-          보내드려요. <span className="font-bold text-primary">최대 10개</span>
-          까지 등록할 수 있어요.
-        </p>
-      </div>
-
-      {/* 입력 */}
-      <div className="mt-4 flex gap-2">
+      <label
+        htmlFor="keyword-input"
+        className="text-body text-ink block font-semibold"
+      >
+        키워드
+      </label>
+      <p id="keyword-help" className="text-caption text-slate mt-0.5">
+        찾는 물건의 키워드를 등록하면 새 습득물이 들어올 때 알려 드립니다.
+        10개까지 등록할 수 있습니다.
+      </p>
+      <div className="mt-2 flex max-w-[440px] gap-2">
         <input
+          id="keyword-input"
+          aria-describedby="keyword-help"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') handleAddButton();
           }}
-          placeholder="예: 에어팟, 검정지갑"
-          className="min-w-0 flex-1 rounded-xl bg-gray-100 px-4 py-3 text-sm outline-none placeholder:text-gray-400 focus:bg-gray-50"
+          placeholder="예: 에어팟, 검정 지갑"
+          className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal h-11 min-w-0 flex-1 border px-3 outline-none transition-colors focus:ring-1"
         />
         <button
           type="button"
           onClick={handleAddButton}
-          className="shrink-0 rounded-xl bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
+          className="rounded-control bg-signal text-body hover:bg-signal/90 h-11 shrink-0 px-4 font-semibold text-white transition-colors"
         >
           등록
         </button>
       </div>
 
-      {/* 등록한 키워드 */}
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-gray-800">등록한 키워드</h2>
-        <span className="text-sm font-semibold text-primary">
+      <div className="mt-8 mb-3 flex items-baseline gap-2">
+        <h2 className="text-lead text-ink font-bold">등록한 키워드</h2>
+        <span className="text-body text-slate tabular-nums">
           {keywordsArray.length}/10
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2.5">
-        {keywordsArray.length === 0 ? (
-          <p className="w-full py-6 text-center text-sm text-gray-400">
-            등록된 키워드가 없습니다.
-          </p>
-        ) : (
-          keywordsArray.map((keyword, index) => (
+      {keywordsArray.length === 0 ? (
+        <EmptyState
+          title="등록한 키워드가 없습니다."
+          description="위 입력창에 찾는 물건 이름을 넣고 등록하세요."
+        />
+      ) : (
+        <ul className="border-line bg-paper divide-line -mx-4 divide-y overflow-hidden border-y md:rounded-surface md:mx-0 md:border">
+          {keywordsArray.map((keyword, index) => (
             <Keyword key={index} keyword={keyword} onDelete={handleClearButton} />
-          ))
-        )}
-      </div>
+          ))}
+        </ul>
+      )}
 
       {isCountModal && (
         <ModalComp

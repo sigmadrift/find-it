@@ -2,13 +2,13 @@ import {
   useInfiniteQuery,
   UseInfiniteQueryOptions
 } from '@tanstack/react-query';
-import { AllData } from '@/types/types';
+import { ITEM_PAGE_SIZE, ItemPage, nextItemPageParam } from '@/types/types';
 import { getFoundItems } from '@/entities/found/api/getFoundItems';
 
 export const FOUND_ITEMS_QUERY_KEY = 'foundItems';
 
 type FoundItemsQueryOptions = Omit<
-  UseInfiniteQueryOptions<AllData[], Error>,
+  UseInfiniteQueryOptions<ItemPage, Error>,
   'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam' | 'select'
 >;
 
@@ -20,21 +20,16 @@ interface UseFoundItemsInfiniteOptions {
 export const useFoundItemsInfinite = (
   options?: UseFoundItemsInfiniteOptions
 ) => {
-  const pageSize = options?.pageSize ?? 10;
+  const pageSize = options?.pageSize ?? ITEM_PAGE_SIZE;
 
-  return useInfiniteQuery<AllData[], Error>({
+  return useInfiniteQuery<ItemPage, Error>({
     queryKey: [FOUND_ITEMS_QUERY_KEY, pageSize],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const page = typeof pageParam === 'number' ? pageParam : 0;
       return getFoundItems(page, pageSize);
     },
-    getNextPageParam: (lastPage, allPages) => {
-      if (!Array.isArray(lastPage) || lastPage.length < pageSize) {
-        return undefined;
-      }
-      return allPages.length;
-    },
+    getNextPageParam: nextItemPageParam(pageSize),
     ...options?.query
   });
 };

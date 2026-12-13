@@ -2,11 +2,11 @@ import {
   useInfiniteQuery,
   UseInfiniteQueryOptions
 } from '@tanstack/react-query';
-import { AllData } from '@/types/types';
+import { ITEM_PAGE_SIZE, ItemPage, nextItemPageParam } from '@/types/types';
 import { searchFoundItems } from '@/features/search/api/searchItems';
 
 type SearchFindQueryOptions = Omit<
-  UseInfiniteQueryOptions<AllData[], Error>,
+  UseInfiniteQueryOptions<ItemPage, Error>,
   'queryKey' | 'queryFn' | 'initialPageParam' | 'getNextPageParam' | 'select'
 >;
 
@@ -20,20 +20,15 @@ export const useSearchFindInfinite = (
   keyword: string,
   options?: UseSearchFindInfiniteOptions
 ) => {
-  const pageSize = options?.pageSize ?? 12;
+  const pageSize = options?.pageSize ?? ITEM_PAGE_SIZE;
 
-  return useInfiniteQuery<AllData[], Error>({
+  return useInfiniteQuery<ItemPage, Error>({
     queryKey: ['searchFindResult', keyword, pageSize],
     initialPageParam: 0,
     enabled: options?.enabled,
     queryFn: async ({ pageParam }) =>
       searchFoundItems(keyword, typeof pageParam === 'number' ? pageParam : 0, pageSize),
-    getNextPageParam: (lastPage, allPages) => {
-      if (!Array.isArray(lastPage) || lastPage.length < pageSize) {
-        return undefined;
-      }
-      return allPages.length;
-    },
+    getNextPageParam: nextItemPageParam(pageSize),
     ...options?.query
   });
 };

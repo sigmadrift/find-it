@@ -78,13 +78,16 @@ const useScrollRestoration = (
 
     const storageKey = `${STORAGE_PREFIX}${key}`;
     let frameId: number | null = null;
+    // 화면을 떠날 때는 요소가 이미 문서에서 빠져 scrollTop이 0이다. 스크롤 때 읽은 값을 쓴다.
+    let lastTop = element.scrollTop;
 
     const handleScroll = () => {
+      lastTop = element.scrollTop;
       if (frameId !== null) {
         window.cancelAnimationFrame(frameId);
       }
       frameId = window.requestAnimationFrame(() => {
-        sessionStorage.setItem(storageKey, String(element.scrollTop));
+        sessionStorage.setItem(storageKey, String(lastTop));
         frameId = null;
       });
     };
@@ -96,7 +99,7 @@ const useScrollRestoration = (
         window.cancelAnimationFrame(frameId);
       }
       element.removeEventListener('scroll', handleScroll);
-      sessionStorage.setItem(storageKey, String(element.scrollTop));
+      sessionStorage.setItem(storageKey, String(lastTop));
     };
   }, [containerRef, key]);
 };

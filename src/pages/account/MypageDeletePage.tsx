@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import InputFormSlim from '@/features/auth/sign-in/ui/InputFormSlim';
+import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import ModalComp from '@/shared/ui/modal/ModalComp';
 import { useAuthStore } from '@/features/auth/model/authStore';
@@ -100,55 +100,50 @@ const MypageDelete = () => {
   );
 
   return (
-    <div className="mx-auto my-0 flex w-full max-w-[430px] flex-col px-6">
-      <form className="stext-left mx-[30px] mt-[20px]" onSubmit={isComplete}>
-        <h1 className="leading-7.5 text-xl">
-          회원 확인을 위해
-          <br />
-          이메일을 입력해주세요.
-        </h1>
-        <span className="inline-block w-[244px] pt-[12px] text-left text-sm text-gray-400">
-          회원 탈퇴 처리 후 복구가 불가합니다.
-        </span>
-        <li className="mt-[40px] flex items-baseline justify-between">
-          <h2 className="text-xs">이메일 입력</h2>
-          <div className="w-[232px]">
-            <InputFormSlim
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <div className="max-w-[440px]">
+          <h1 className="text-title text-ink md:text-display font-bold">
+            회원 탈퇴
+          </h1>
+          <p className="text-body text-ink mt-2">
+            탈퇴하면 계정을 되돌릴 수 없습니다.
+          </p>
+          <p className="text-body text-slate mt-1">
+            확인을 위해 가입한 이메일을 두 번 입력하세요.
+          </p>
+          <form className="mt-6 flex flex-col gap-4" onSubmit={isComplete}>
+            <InputForm
               ref={emailRef}
+              label="이메일"
               type="email"
               title="useremail"
-              placeholder="이메일을 입력해주세요."
               value={emailValue}
               onChange={handleEmail}
               iconDelete={!!emailValue}
               onClickDelete={handleDeleteEmail}
               alertCase={alertEmail}
             />
-          </div>
-        </li>
-        <li className="mt-[16px] flex items-baseline justify-between ">
-          <h2 className="text-xs">이메일 확인</h2>
-          <div className="w-[232px]">
-            <InputFormSlim
+            <InputForm
               ref={emailCheckRef}
+              label="이메일 확인"
               type="email"
-              title="useremail"
-              placeholder="이메일을 한번 더 입력해주세요."
+              title="useremailCheck"
               value={emailCheckValue}
               onChange={handleEmailCheck}
               iconDelete={!!emailCheckValue}
               onClickDelete={handleDeleteEmailCheck}
             />
-          </div>
-        </li>
-        <div className="mt-[60px] w-full">
-          <ButtonVariable buttonText="회원탈퇴" variant={variant} />
+            <div className="mt-2">
+              <ButtonVariable buttonText="탈퇴하기" variant={variant} />
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
       {isModalOpen && (
         <ModalComp
-          children="회원 탈퇴가 완료되었습니다."
-          confirmText="확인"
+          children="탈퇴했습니다."
+          confirmText="홈으로"
           onClickConfirm={onClickConfirm}
         />
       )}

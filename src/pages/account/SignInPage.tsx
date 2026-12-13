@@ -5,7 +5,6 @@ import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 import { logger } from '@/lib/utils/logger';
-import BrandLogo from '@/shared/ui/BrandLogo';
 
 //알럿창 타입 정의
 type AlertProps =
@@ -65,12 +64,6 @@ const SignIn = () => {
     setPasswordValue('');
     setAlertPassword('');
   };
-  // 회원가입 버튼
-  const handleSignUp = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    window.location.href = '/signup';
-  };
-
   // 로그인 버튼 활성화 조건 : 빈문자열만 아니면 됨
   const [variant, setVariant] = useState<'submit' | 'disabled'>('disabled');
   useEffect(() => {
@@ -99,64 +92,61 @@ const SignIn = () => {
   useHeaderConfig(() => ({ isShowPrev: true }), []);
 
   return (
-    <div className="min-h-nav-safe w-full bg-white">
-      <div className="mx-auto w-full max-w-[420px] px-5 pt-6 pb-10">
-        <BrandLogo size={44} showWordmark={false} />
-        <h1 className="mt-5 text-[24px] leading-snug font-extrabold text-gray-900">
-          잃어버린 소중함,
-          <br />
-          찾아줘가 함께 찾아요
-        </h1>
-        <p className="mt-2 text-sm text-gray-400">
-          이메일로 간편하게 시작하세요
-        </p>
+    <div className="min-h-nav-safe">
+      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+        <div className="max-w-[440px]">
+          <h1 className="text-title text-ink md:text-display font-bold">
+            로그인
+          </h1>
+          <p className="text-body text-slate mt-2">
+            로그인하면 북마크와 키워드 알림을 쓸 수 있습니다.
+          </p>
 
-        <form className="mt-8" onSubmit={handleSignIn}>
-          <div className="flex flex-col gap-5">
-            <InputForm
-              ref={emailRef}
-              type="email"
-              title="useremail"
-              placeholder="이메일"
-              value={emailValue}
-              onChange={handleEmail}
-              iconDelete={!!emailValue}
-              onClickDelete={handleDeleteEmail}
-              alertCase={alertEmail}
-            />
-            <InputForm
-              ref={passwordRef}
-              type={passwordType}
-              title="userpassword"
-              placeholder="비밀번호(영어, 숫자, 특수문자 조합)"
-              value={passwordValue}
-              onChange={handlePassword}
-              iconDelete={!!passwordValue}
-              iconEyeToggle={true}
-              onClickDelete={handleDeletePassword}
-              onClickEye={handleEyePassword}
-              alertCase={alertPassword}
-            />
-          </div>
+          <form className="mt-6" onSubmit={handleSignIn}>
+            <div className="flex flex-col gap-4">
+              <InputForm
+                ref={emailRef}
+                label="이메일"
+                type="email"
+                title="useremail"
+                placeholder="name@example.com"
+                value={emailValue}
+                onChange={handleEmail}
+                iconDelete={!!emailValue}
+                onClickDelete={handleDeleteEmail}
+                alertCase={alertEmail}
+              />
+              <InputForm
+                ref={passwordRef}
+                label="비밀번호"
+                type={passwordType}
+                title="userpassword"
+                value={passwordValue}
+                onChange={handlePassword}
+                iconDelete={!!passwordValue}
+                iconEyeToggle={true}
+                onClickDelete={handleDeletePassword}
+                onClickEye={handleEyePassword}
+                alertCase={alertPassword}
+              />
+            </div>
 
-          <div className="pt-8">
-            <ButtonVariable buttonText="로그인" variant={variant} />
-          </div>
+            <div className="mt-6">
+              <ButtonVariable buttonText="로그인" variant={variant} />
+            </div>
+          </form>
 
-          <div className="mt-5 flex items-center justify-center gap-3 text-sm text-gray-400">
-            <button
-              type="button"
-              onClick={handleSignUp}
-              className="hover:text-primary"
+          <p className="text-body text-slate mt-5">
+            계정이 없으면 먼저{' '}
+            <Link
+              to="/signup"
+              className="text-signal underline-offset-4 hover:underline"
             >
               회원가입
-            </button>
-            <span className="text-gray-200">|</span>
-            <Link to="/reset-password" className="hover:text-primary">
-              비밀번호 찾기
             </Link>
-          </div>
-        </form>
+            하세요.
+          </p>
+        </div>
       </div>
     </div>
   );
