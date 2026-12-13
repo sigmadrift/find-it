@@ -16,6 +16,7 @@ import ButtonSelectItem from '@/shared/ui/select/ButtonSelectItem';
 import SelectCategoryList from '@/shared/ui/select/SelectCategoryList';
 import ModalComp from '@/shared/ui/modal/ModalComp';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
+import AccountFormFrame from '@/pages/account/components/AccountFormFrame';
 import { logger } from '@/lib/utils/logger';
 
 // 타입 정의
@@ -231,18 +232,15 @@ const MypageEdit = () => {
 
   // 마크업
   return (
-    <div className="min-h-nav-safe">
-      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
+    <>
+      <AccountFormFrame>
         <h1 className="text-title text-ink md:text-display hidden font-bold md:block">
           정보 수정
         </h1>
-        <form
-          ref={formRef}
-          className="max-w-[440px] md:mt-6"
-          onSubmit={buttonSubmit}
-        >
-          <div className="rounded-surface border-line bg-paper divide-line divide-y border">
-            <div className="p-4">
+        <form ref={formRef} className="md:mt-2" onSubmit={buttonSubmit}>
+          {/* 모바일은 칸마다 paper 면에 올리고, 넓은 화면은 틀의 면 하나에 둔다. */}
+          <div className="rounded-surface border-line bg-paper divide-line divide-y border md:rounded-none md:border-0 md:bg-transparent">
+            <div className="p-4 md:px-0">
               <InputForm
                 ref={nicknameRef}
                 label="닉네임"
@@ -260,27 +258,36 @@ const MypageEdit = () => {
                 disabledDoubleCheck={!nicknameValue}
               />
             </div>
-            <div className="p-4">
+            <div className="p-4 md:px-0">
               <p className="text-body text-ink font-semibold">비밀번호</p>
-              <p className="text-body text-slate mt-1">
-                가입한 이메일로 재설정 링크를 보냅니다. 링크에서 새 비밀번호를
-                정하세요.
-              </p>
-              <button
-                type="button"
-                onClick={handleSendPasswordReset}
-                disabled={isSendingPasswordReset}
-                className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground disabled:bg-ground disabled:text-slate mt-3 h-9 border px-3 font-semibold transition-colors disabled:cursor-not-allowed"
-              >
-                {isSendingPasswordReset ? '보내는 중' : '재설정 메일 보내기'}
-              </button>
-              {passwordResetMessage && (
-                <p role="status" className="text-body text-ink mt-2">
-                  {passwordResetMessage}
+              {user?.hasPassword === false ? (
+                <p className="text-body text-slate mt-1">
+                  소셜 계정으로 가입해 비밀번호가 없습니다. 로그인할 때는 가입한
+                  소셜 계정 버튼을 누르세요.
                 </p>
+              ) : (
+                <>
+                  <p className="text-body text-slate mt-1">
+                    가입한 이메일로 재설정 링크를 보냅니다. 링크에서 새 비밀번호를
+                    정하세요.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleSendPasswordReset}
+                    disabled={isSendingPasswordReset}
+                    className="rounded-control border-line bg-paper text-body text-ink hover:bg-ground disabled:bg-ground disabled:text-slate mt-3 h-9 border px-3 font-semibold transition-colors disabled:cursor-not-allowed"
+                  >
+                    {isSendingPasswordReset ? '보내는 중' : '재설정 메일 보내기'}
+                  </button>
+                  {passwordResetMessage && (
+                    <p role="status" className="text-body text-ink mt-2">
+                      {passwordResetMessage}
+                    </p>
+                  )}
+                </>
               )}
             </div>
-            <div className="p-4">
+            <div className="p-4 md:px-0">
               <p className="text-body text-ink font-semibold">거주 지역</p>
               <div className="mt-1.5">
                 <ButtonSelectItem
@@ -313,8 +320,7 @@ const MypageEdit = () => {
             를 할 수 있습니다.
           </p>
         </form>
-      </div>
-
+      </AccountFormFrame>
       {renderFirstList && (
         <SelectCategoryList
           title="시/도 선택"
@@ -345,7 +351,7 @@ const MypageEdit = () => {
           onClickConfirm={onClickConfirm}
         />
       )}
-    </div>
+    </>
   );
 };
 

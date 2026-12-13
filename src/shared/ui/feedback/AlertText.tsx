@@ -6,7 +6,8 @@ export type AlertCase =
   | 'invalidEmail'
   | 'invalidPassword'
   | 'userEmail'
-  | 'userEmailDouble';
+  | 'userEmailDouble'
+  | 'userNicknameDouble';
 
 const ALERT_MESSAGES: Record<AlertCase, string> = {
   doubleCheckEmail: '이미 쓰고 있는 이메일입니다.',
@@ -16,7 +17,8 @@ const ALERT_MESSAGES: Record<AlertCase, string> = {
   invalidEmail: '이메일 형식에 맞게 입력하세요.',
   invalidPassword: '영어, 숫자, 특수문자를 넣어 8자 이상으로 정하세요.',
   userEmail: '이메일을 확인하세요.',
-  userEmailDouble: '가입한 이메일과 다릅니다.'
+  userEmailDouble: '가입한 이메일과 다릅니다.',
+  userNicknameDouble: '내 닉네임과 다릅니다.'
 };
 
 interface AlertTextProps {

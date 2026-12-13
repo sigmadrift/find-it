@@ -9,9 +9,10 @@ interface ButtonVariableProps {
 const BASE =
   'rounded-control text-body h-11 w-full px-4 font-semibold transition-colors';
 
-// 주 버튼은 signal로 꽉 차고, 누를 수 없으면 테두리만 있는 ground 면이 된다.
+// 주 버튼은 signal로 꽉 차고, 누를 수 없으면 line으로 꽉 찬 회색 버튼이 된다.
+// 테두리만 남기면 비활성 입력칸과 같아 보여 버튼으로 읽히지 않는다.
 const PRIMARY =
-  'bg-signal hover:bg-signal/90 disabled:border-line disabled:bg-ground disabled:text-slate disabled:hover:bg-ground text-white disabled:cursor-not-allowed disabled:border';
+  'bg-signal hover:bg-signal/90 disabled:bg-line disabled:text-slate disabled:hover:bg-line text-white disabled:cursor-not-allowed';
 
 const VARIANT_CLASS = {
   submit: PRIMARY,

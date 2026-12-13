@@ -24,6 +24,8 @@ const MypageDelete = lazy(() => import('@/pages/account/MypageDeletePage'));
 const Notification = lazy(() => import('@/pages/notification/NotificationPage'));
 const SignIn = lazy(() => import('@/pages/account/SignInPage'));
 const SignUp = lazy(() => import('@/pages/account/SignUpPage'));
+const ProfileSetup = lazy(() => import('@/pages/account/ProfileSetupPage'));
+const OAuthCallback = lazy(() => import('@/pages/account/OAuthCallbackPage'));
 const ResetPassword = lazy(() => import('@/pages/account/ResetPasswordPage'));
 const Welcome = lazy(() => import('@/pages/account/WelcomePage'));
 const Notice = lazy(() => import('@/pages/account/NoticePage'));
@@ -99,6 +101,15 @@ const AppRouter = () => {
         />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route
+          path="/signup/profile"
+          element={
+            <RequireAuth>
+              <ProfileSetup />
+            </RequireAuth>
+          }
+        />
+        <Route path="/auth/callback/:provider" element={<OAuthCallback />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/notice" element={<Notice />} />

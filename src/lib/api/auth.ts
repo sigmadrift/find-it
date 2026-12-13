@@ -2,12 +2,15 @@ import { logger } from '@/lib/utils/logger';
 
 export interface AuthUser {
   id: string;
-  email: string;
+  /** 카카오에서 이메일 제공에 동의하지 않은 소셜 가입자는 null이다. */
+  email: string | null;
   nickname: string | null;
   state: string | null;
   city: string | null;
   keywords: string | null;
   avatarUrl: string | null;
+  /** false면 소셜 계정으로만 가입해 비밀번호가 없다. 이 필드가 없는 옛 응답은 비밀번호가 있다고 본다. */
+  hasPassword?: boolean;
 }
 
 interface AuthTokenResponse {
@@ -117,7 +120,15 @@ export const buildHeaders = (opts?: {
   return headers;
 };
 
-class AuthError extends Error {}
+/** 서버가 실패로 답한 요청. status는 HTTP 상태 코드이고, 응답을 받지 못했으면 0이다. */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
 
 const parseResponse = async <T>(response: Response): Promise<T> => {
   let json: ApiResponse<T> | null = null;
@@ -127,9 +138,18 @@ const parseResponse = async <T>(response: Response): Promise<T> => {
     json = null;
   }
   if (!response.ok || !json || json.success === false) {
-    throw new AuthError(json?.message || '요청을 처리하지 못했습니다.');
+    throw new AuthError(
+      json?.message || '요청을 처리하지 못했습니다.',
+      response.status
+    );
   }
   return json.data;
+};
+
+// 토큰을 저장하고 사용자를 돌려준다. 이메일 로그인, 가입, 소셜 로그인이 같이 쓴다.
+const saveSession = (data: AuthTokenResponse): AuthUser => {
+  writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+  return withUploadUrls(data.user);
 };
 
 /** 액세스 토큰 만료 시 1회 재발급 후 재시도하는 인증 fetch */
@@ -207,9 +227,7 @@ export const login = async (
     headers: buildHeaders({ json: true }),
     body: JSON.stringify({ email, password })
   });
-  const data = await parseResponse<AuthTokenResponse>(response);
-  writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
-  return withUploadUrls(data.user);
+  return saveSession(await parseResponse<AuthTokenResponse>(response));
 };
 
 export const signUp = async (payload: SignUpPayload): Promise<AuthUser> => {
@@ -224,9 +242,64 @@ export const signUp = async (payload: SignUpPayload): Promise<AuthUser> => {
       city: payload.city ?? null
     })
   });
-  const data = await parseResponse<AuthTokenResponse>(response);
-  writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
-  return withUploadUrls(data.user);
+  return saveSession(await parseResponse<AuthTokenResponse>(response));
+};
+
+// 소셜 로그인(인가 코드 방식). 클라이언트 ID는 서버에만 있다.
+export const OAUTH_PROVIDERS = ['google', 'kakao'] as const;
+export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
+
+export const isOAuthProvider = (value: unknown): value is OAuthProvider =>
+  OAUTH_PROVIDERS.includes(value as OAuthProvider);
+
+/** 서버가 켜 둔 제공자 목록. 모르는 이름은 버린다. */
+export const fetchOAuthProviders = async (): Promise<OAuthProvider[]> => {
+  const response = await fetch(`${API_BASE_URL}/auth/oauth/providers`, {
+    headers: buildHeaders()
+  });
+  const data = await parseResponse<{ providers?: unknown }>(response);
+  const list = Array.isArray(data?.providers) ? data.providers : [];
+  return list.filter(isOAuthProvider);
+};
+
+/** 제공자 동의 화면 주소와 state를 받는다. */
+export const startOAuth = async (
+  provider: OAuthProvider,
+  redirectUri: string
+): Promise<{ authorizationUrl: string; state: string }> => {
+  const response = await fetch(`${API_BASE_URL}/auth/oauth/${provider}/start`, {
+    method: 'POST',
+    headers: buildHeaders({ json: true }),
+    body: JSON.stringify({ redirectUri })
+  });
+  const data = await parseResponse<{ authorizationUrl?: unknown; state?: unknown }>(
+    response
+  );
+  const { authorizationUrl, state } = data ?? {};
+  if (
+    typeof authorizationUrl !== 'string' ||
+    typeof state !== 'string' ||
+    new URL(authorizationUrl).protocol !== 'https:'
+  ) {
+    throw new AuthError('동의 화면 주소가 올바르지 않습니다.', response.status);
+  }
+  return { authorizationUrl, state };
+};
+
+/**
+ * 인가 코드를 토큰으로 바꾼다. 이메일 로그인과 같은 방식으로 토큰을 저장한다.
+ * 응답의 isNewUser는 쓰지 않는다. 닉네임 입력 화면은 user.nickname으로 정한다.
+ */
+export const loginWithOAuth = async (
+  provider: OAuthProvider,
+  payload: { code: string; state: string; redirectUri: string }
+): Promise<AuthUser> => {
+  const response = await fetch(`${API_BASE_URL}/auth/oauth/${provider}/login`, {
+    method: 'POST',
+    headers: buildHeaders({ json: true }),
+    body: JSON.stringify(payload)
+  });
+  return saveSession(await parseResponse<AuthTokenResponse>(response));
 };
 
 export const getMe = async (): Promise<AuthUser> => {
