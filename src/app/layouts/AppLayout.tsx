@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import Navigation from '@/widgets/navigation/ui/Navigation';
 import Header from '@/widgets/header/ui/Header';
+import { useProfileSetupGate } from '@/features/auth/model/useProfileSetupGate';
 import {
   HeaderConfigProvider,
   useHeaderState
@@ -16,6 +17,7 @@ const AppLayoutInner = () => {
     `${window.location.origin}/`;
   const headerConfig = useHeaderState();
   const { visible, ...headerProps } = headerConfig;
+  useProfileSetupGate();
 
   useEffect(() => {
     if (typeof window === 'undefined') {

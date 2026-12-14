@@ -12,6 +12,10 @@ interface AuthState {
   init: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signup: (payload: SignUpPayload) => Promise<void>;
+  /** 소셜 로그인. 저장한 사용자를 돌려준다. */
+  oauthLogin: (
+    ...args: Parameters<typeof authApi.loginWithOAuth>
+  ) => Promise<AuthUser>;
   logout: () => Promise<void>;
   setUser: (user: AuthUser) => void;
   patchUser: (partial: Partial<AuthUser>) => void;
@@ -54,6 +58,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const user = await authApi.signUp(payload);
       set({ user, status: 'authenticated' });
+    } catch (error) {
+      set({ user: null, status: 'guest' });
+      throw error;
+    }
+  },
+
+  oauthLogin: async (provider, payload) => {
+    set({ status: 'loading' });
+    try {
+      const user = await authApi.loginWithOAuth(provider, payload);
+      set({ user, status: 'authenticated' });
+      return user;
     } catch (error) {
       set({ user: null, status: 'guest' });
       throw error;

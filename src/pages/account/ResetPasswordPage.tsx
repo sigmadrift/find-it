@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PasswordResetFormCard from '@/pages/account/components/password-change/PasswordResetFormCard';
 import { hasToken } from '@/lib/api/auth';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
+import AccountFormFrame from '@/pages/account/components/AccountFormFrame';
 
 const ResetPasswordPage = () => {
   const location = useLocation();
@@ -30,12 +31,10 @@ const ResetPasswordPage = () => {
   }
 
   return (
-    <main id="main-content" className="min-h-nav-safe">
-      <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-16 md:px-6 md:pt-10">
-        <div className="max-w-[440px]">
-          <PasswordResetFormCard token={resetToken as string} />
-        </div>
-      </div>
+    <main id="main-content">
+      <AccountFormFrame>
+        <PasswordResetFormCard token={resetToken as string} />
+      </AccountFormFrame>
     </main>
   );
 };
