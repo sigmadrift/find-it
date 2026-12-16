@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { fetchProfileByNickname } from '@/lib/api/profile';
+import { isNicknameAvailable } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
 import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
@@ -24,6 +24,7 @@ type AlertProps =
   | 'invalidPassword'
   | 'userEmail'
   | 'userEmailDouble'
+  | 'nicknameCheckFailed'
   | '';
 
 type ConfirmProps = '' | 'doubleCheckNickname';
@@ -121,8 +122,7 @@ const SignUp = () => {
     setConfirmNickname('');
 
     try {
-      const records = await fetchProfileByNickname(trimmed);
-      if (records.length > 0) {
+      if (!(await isNicknameAvailable(trimmed))) {
         setAlertNickname('doubleCheckNickname');
         setIsNicknameVerified(false);
       } else {
@@ -131,7 +131,7 @@ const SignUp = () => {
       }
     } catch (error) {
       logger.error('닉네임 중복 확인 실패', error);
-      setAlertNickname('invalidValue');
+      setAlertNickname('nicknameCheckFailed');
       setIsNicknameVerified(false);
     } finally {
       setIsCheckingNickname(false);

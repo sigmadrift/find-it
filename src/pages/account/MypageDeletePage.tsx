@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import ModalComp from '@/shared/ui/modal/ModalComp';
+import AlertText from '@/shared/ui/feedback/AlertText';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { deleteAccount } from '@/lib/api/auth';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
@@ -65,9 +66,12 @@ const MypageDelete = () => {
   const handleDeleteEmailCheck = () => {
     setEmailCheckValue('');
   };
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const [variant, setVariant] = useState<'submit' | 'disabled'>('disabled');
   useEffect(() => {
     if (
+      !deleting &&
       emailValue !== '' &&
       emailCheckValue !== '' &&
       emailCheckValue === emailValue
@@ -76,17 +80,23 @@ const MypageDelete = () => {
     } else {
       setVariant('disabled');
     }
-  }, [emailValue, emailCheckValue]);
+  }, [emailValue, emailCheckValue, deleting]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // 서버가 탈퇴를 마친 뒤에만 완료 창을 띄운다. 실패하면 계정이 그대로이므로 화면에 알리고 다시 시도하게 한다.
   const deleteData = async () => {
-    if (!userId) return;
+    if (!userId || deleting) return;
+    setDeleting(true);
+    setDeleteFailed(false);
     try {
       await deleteAccount();
-      useAuthStore.setState({ user: null, status: 'guest' });
+      setIsModalOpen(true);
     } catch (error) {
-      logger.error('사용자 데이터 삭제 오류', error);
+      logger.error('회원 탈퇴 실패', error);
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -97,11 +107,12 @@ const MypageDelete = () => {
     } else {
       setAlertEmail('');
       deleteData();
-      setIsModalOpen(true);
     }
   };
+  // 로그인 상태는 완료 창을 닫을 때 비운다. 먼저 비우면 로그인이 필요한 이 화면이 로그인 화면으로 바뀐다.
   const onClickConfirm = () => {
     setIsModalOpen(false);
+    useAuthStore.setState({ user: null, status: 'guest' });
     window.location.href = '/';
   };
 
@@ -150,6 +161,7 @@ const MypageDelete = () => {
           />
           <div className="mt-2">
             <ButtonVariable buttonText="탈퇴하기" variant={variant} />
+            <AlertText alertCase={deleteFailed ? 'withdrawFailed' : ''} />
           </div>
         </form>
       </AccountFormFrame>

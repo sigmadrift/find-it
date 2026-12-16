@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { fetchProfileByNickname, updateProfile } from '@/lib/api/profile';
+import { isNicknameAvailable, updateProfile } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
 import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
@@ -25,7 +25,7 @@ const ProfileSetupPage = () => {
   const [isNicknameVerified, setIsNicknameVerified] = useState(false);
   const [isCheckingNickname, setIsCheckingNickname] = useState(false);
   const [alertNickname, setAlertNickname] = useState<
-    '' | 'invalidValue' | 'doubleCheckNickname'
+    '' | 'invalidValue' | 'doubleCheckNickname' | 'nicknameCheckFailed'
   >('');
 
   const resetNickname = (value: string) => {
@@ -43,13 +43,12 @@ const ProfileSetupPage = () => {
     setIsCheckingNickname(true);
     setAlertNickname('');
     try {
-      const records = await fetchProfileByNickname(trimmed);
-      const taken = records.some((record) => record.id !== user?.id);
+      const taken = !(await isNicknameAvailable(trimmed));
       setAlertNickname(taken ? 'doubleCheckNickname' : '');
       setIsNicknameVerified(!taken);
     } catch (error) {
       logger.error('닉네임 중복 확인 실패', error);
-      setAlertNickname('invalidValue');
+      setAlertNickname('nicknameCheckFailed');
     } finally {
       setIsCheckingNickname(false);
     }
