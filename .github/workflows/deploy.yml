@@ -1,0 +1,88 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # 비밀이 아닌 값. 빌드할 때 번들에 그대로 들어간다.
+      VITE_API_BASE_URL: https://findit-api.devyoung.dev/api
+      VITE_APP_BASE_URL: https://findit.devyoung.dev/
+      VITE_AUTH_API_URL: https://sgisapi.kostat.go.kr/OpenAPI3/auth/authentication.json
+      VITE_LOCAL_API_URL: https://sgisapi.kostat.go.kr/OpenAPI3/addr/stage.json
+      # 키. 저장소 Settings > Secrets and variables > Actions 에 같은 이름으로 넣는다.
+      VITE_API_SECURITY_KEY: ${{ secrets.VITE_API_SECURITY_KEY }}
+      VITE_CONSUMERKEY: ${{ secrets.VITE_CONSUMERKEY }}
+      VITE_CONSUMERSECRET: ${{ secrets.VITE_CONSUMERSECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # 배포할 빌드에 키가 빠지면 화면은 뜨지만 API 호출이 401로 막힌다. 올리기 전에 멈춘다.
+      - name: Check secrets
+        if: github.event_name != 'pull_request'
+        run: |
+          for name in VITE_API_SECURITY_KEY VITE_CONSUMERKEY VITE_CONSUMERSECRET; do
+            if [ -z "${!name}" ]; then echo "::error::시크릿 $name 이 비어 있습니다."; exit 1; fi
+          done
+      - run: pnpm build
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 30
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://findit.devyoung.dev
+    # 두 배포가 겹쳐 링크를 엇갈려 바꾸지 않게 한 번에 하나씩 한다.
+    concurrency:
+      group: frontend-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Copy build to host
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: dist,deploy/publish.sh
+          target: findit-web/upload
+          rm: true
+      - name: Publish
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          RELEASE: ${{ github.sha }}-${{ github.run_number }}.${{ github.run_attempt }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          envs: RELEASE
+          script: |
+            set -euo pipefail
+            cd ~/findit-web
+            # 되돌릴 때 쓰도록 스크립트를 남겨 둔다: bash ~/findit-web/publish.sh <판 이름>
+            cp upload/deploy/publish.sh publish.sh
+            bash publish.sh "$RELEASE" upload/dist
+            rm -rf upload
