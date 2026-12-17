@@ -1,7 +1,7 @@
 import {
-  fetchProfileByNickname,
+  isNicknameAvailable,
   updateProfile,
-  type Profile
+  type ProfileChanges
 } from '@/lib/api/profile';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { requestPasswordReset } from '@/lib/api/auth';
@@ -25,6 +25,7 @@ type AlertProps =
   | 'doubleCheckPassword'
   | 'invalidValue'
   | 'invalidPassword'
+  | 'nicknameCheckFailed'
   | '';
 type ConfirmProps = 'doubleCheckEmail' | 'doubleCheckNickname' | '';
 
@@ -78,10 +79,7 @@ const MypageEdit = () => {
         return;
       }
 
-      const records = await fetchProfileByNickname(trimmed);
-      const hasDuplicate = records.some((record) => record.id !== userId);
-
-      if (hasDuplicate) {
+      if (!(await isNicknameAvailable(trimmed))) {
         setAlertNickname('doubleCheckNickname');
         setConfirmNickname('');
         setValiNickDouble(false);
@@ -93,6 +91,9 @@ const MypageEdit = () => {
       setValiNickDouble(true);
     } catch (error) {
       logger.error('닉네임 중복 확인에 실패했습니다.', error);
+      setAlertNickname('nicknameCheckFailed');
+      setConfirmNickname('');
+      setValiNickDouble(false);
     }
   };
   // 삭제 버튼
@@ -181,7 +182,7 @@ const MypageEdit = () => {
       return;
     }
 
-    const profileUpdates: Partial<Omit<Profile, 'id'>> = {};
+    const profileUpdates: ProfileChanges = {};
     if (nicknameValue.trim() && valiNickDouble) {
       profileUpdates.nickname = nicknameValue.trim();
     }

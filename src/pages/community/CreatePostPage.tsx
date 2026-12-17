@@ -118,7 +118,6 @@ const CreatePost = () => {
           title: titleValue.trim(),
           content: bodyValue.trim(),
           tag: category,
-          author_nickname: user.nickname || user.email?.split('@')[0] || '익명',
           image_urls: imageUrls
         });
         navigate('/postlist');
