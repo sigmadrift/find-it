@@ -14,12 +14,8 @@ jobs:
       # 비밀이 아닌 값. 빌드할 때 번들에 그대로 들어간다.
       VITE_API_BASE_URL: https://findit-api.devyoung.dev/api
       VITE_APP_BASE_URL: https://findit.devyoung.dev/
-      VITE_AUTH_API_URL: https://sgisapi.kostat.go.kr/OpenAPI3/auth/authentication.json
-      VITE_LOCAL_API_URL: https://sgisapi.kostat.go.kr/OpenAPI3/addr/stage.json
       # 키. 저장소 Settings > Secrets and variables > Actions 에 같은 이름으로 넣는다.
       VITE_API_SECURITY_KEY: ${{ secrets.VITE_API_SECURITY_KEY }}
-      VITE_CONSUMERKEY: ${{ secrets.VITE_CONSUMERKEY }}
-      VITE_CONSUMERSECRET: ${{ secrets.VITE_CONSUMERSECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -33,7 +29,7 @@ jobs:
       - name: Check secrets
         if: github.event_name != 'pull_request'
         run: |
-          for name in VITE_API_SECURITY_KEY VITE_CONSUMERKEY VITE_CONSUMERSECRET; do
+          for name in VITE_API_SECURITY_KEY; do
             if [ -z "${!name}" ]; then echo "::error::시크릿 $name 이 비어 있습니다."; exit 1; fi
           done
       - run: pnpm build

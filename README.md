@@ -118,7 +118,7 @@ pnpm dev
 
 | 이름 | 값 |
 | --- | --- |
-| `VITE_API_SECURITY_KEY`, `VITE_CONSUMERKEY`, `VITE_CONSUMERSECRET` | 위 표의 키 |
+| `VITE_API_SECURITY_KEY` | 위 표의 키 |
 | `SSH_HOST`, `SSH_USER`, `SSH_KEY` | `findit-server` 저장소의 같은 이름 시크릿과 같은 값 |
 
 서버에서 처음 한 번 할 일:
