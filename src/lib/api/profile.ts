@@ -5,29 +5,27 @@ import {
   toUploadUrl
 } from '@/lib/api/auth';
 
-export interface Profile {
+/** 누구에게나 보이는 프로필. 이메일, 지역, 키워드는 본인만 getMe로 받는다. */
+export interface PublicProfile {
   id: string;
-  email: string | null;
   nickname: string | null;
-  state: string | null;
-  city: string | null;
-  keywords: string | null;
   avatar_url: string | null;
-  created_at?: string | null;
-  updated_at?: string | null;
 }
 
-interface ProfileApi {
+interface PublicProfileApi {
   id: string;
-  email: string | null;
   nickname: string | null;
-  state: string | null;
-  city: string | null;
-  keywords: string | null;
   avatarUrl: string | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
 }
+
+/** 본인 프로필에서 바꿀 값. 보내지 않은 값은 그대로 둔다. */
+export type ProfileChanges = Partial<{
+  nickname: string;
+  state: string;
+  city: string;
+  keywords: string;
+  avatar_url: string;
+}>;
 
 interface ApiResponse<T> {
   success: boolean;
@@ -35,20 +33,13 @@ interface ApiResponse<T> {
   data: T;
 }
 
-const toProfile = (r: ProfileApi): Profile => ({
+const toPublicProfile = (r: PublicProfileApi): PublicProfile => ({
   id: r.id,
-  email: r.email ?? null,
   nickname: r.nickname ?? null,
-  state: r.state ?? null,
-  city: r.city ?? null,
-  keywords: r.keywords ?? null,
-  avatar_url: r.avatarUrl ? toUploadUrl(r.avatarUrl) : null,
-  created_at: r.createdAt ?? null,
-  updated_at: r.updatedAt ?? null
+  avatar_url: r.avatarUrl ? toUploadUrl(r.avatarUrl) : null
 });
 
-const toUpsertBody = (payload: Partial<Omit<Profile, 'id'>>) => ({
-  email: payload.email,
+const toUpsertBody = (payload: ProfileChanges) => ({
   nickname: payload.nickname,
   state: payload.state,
   city: payload.city,
@@ -56,33 +47,39 @@ const toUpsertBody = (payload: Partial<Omit<Profile, 'id'>>) => ({
   avatarUrl: payload.avatar_url
 });
 
-export const fetchProfileById = async (id: string): Promise<Profile | null> => {
+export const fetchProfileById = async (
+  id: string
+): Promise<PublicProfile | null> => {
   const response = await authorizedFetch(`/profiles/${id}`, { method: 'GET' });
   if (!response.ok) {
     return null;
   }
-  const json = (await response.json()) as ApiResponse<ProfileApi | null>;
+  const json = (await response.json()) as ApiResponse<PublicProfileApi | null>;
   if (!json.success || !json.data) return null;
-  return toProfile(json.data);
+  return toPublicProfile(json.data);
 };
 
-export const fetchProfileByNickname = async (
-  nickname: string
-): Promise<Profile[]> => {
+/**
+ * 다른 사용자가 이 닉네임을 쓰고 있지 않은지 묻는다. 로그인했으면 본인 닉네임은 사용 가능으로 온다.
+ * 서버가 답하지 못하면 사용 가능으로 넘기지 않고 오류를 던진다.
+ */
+export const isNicknameAvailable = async (nickname: string): Promise<boolean> => {
   const response = await fetch(
-    `${API_BASE_URL}/profiles?nickname=${encodeURIComponent(nickname)}`,
+    `${API_BASE_URL}/profiles/nickname-available?nickname=${encodeURIComponent(nickname)}`,
     { headers: buildHeaders({ auth: true }) }
   );
-  if (!response.ok) return [];
-  const json = (await response.json()) as ApiResponse<ProfileApi[] | ProfileApi | null>;
-  if (!json.success || !json.data) return [];
-  const list = Array.isArray(json.data) ? json.data : [json.data];
-  return list.map(toProfile);
+  const json = (await response.json().catch(() => null)) as ApiResponse<{
+    available: boolean;
+  }> | null;
+  if (!response.ok || typeof json?.data?.available !== 'boolean') {
+    throw new Error('닉네임을 확인하지 못했습니다.');
+  }
+  return json.data.available;
 };
 
 export const upsertProfile = async (
   _id: string,
-  payload: Partial<Omit<Profile, 'id'>>
+  payload: ProfileChanges
 ): Promise<void> => {
   const response = await authorizedFetch('/profiles', {
     method: 'POST',
@@ -95,7 +92,7 @@ export const upsertProfile = async (
 
 export const updateProfile = async (
   id: string,
-  payload: Partial<Omit<Profile, 'id'>>
+  payload: ProfileChanges
 ): Promise<void> => {
   const response = await authorizedFetch(`/profiles/${id}`, {
     method: 'PATCH',

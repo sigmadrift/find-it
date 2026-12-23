@@ -1,15 +1,13 @@
 import {
-  fetchProfileByNickname,
+  isNicknameAvailable,
   updateProfile,
-  type Profile
+  type ProfileChanges
 } from '@/lib/api/profile';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { requestPasswordReset } from '@/lib/api/auth';
 import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
-import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
-import useSidoCode from '@/features/auth/sign-in/hooks/useSidoCode';
+import { GUNGU_BY_SIDO, SIDO_LIST } from '@/features/auth/sign-in/constants/regions';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import ButtonSelectItem from '@/shared/ui/select/ButtonSelectItem';
@@ -25,6 +23,7 @@ type AlertProps =
   | 'doubleCheckPassword'
   | 'invalidValue'
   | 'invalidPassword'
+  | 'nicknameCheckFailed'
   | '';
 type ConfirmProps = 'doubleCheckEmail' | 'doubleCheckNickname' | '';
 
@@ -78,10 +77,7 @@ const MypageEdit = () => {
         return;
       }
 
-      const records = await fetchProfileByNickname(trimmed);
-      const hasDuplicate = records.some((record) => record.id !== userId);
-
-      if (hasDuplicate) {
+      if (!(await isNicknameAvailable(trimmed))) {
         setAlertNickname('doubleCheckNickname');
         setConfirmNickname('');
         setValiNickDouble(false);
@@ -93,6 +89,9 @@ const MypageEdit = () => {
       setValiNickDouble(true);
     } catch (error) {
       logger.error('닉네임 중복 확인에 실패했습니다.', error);
+      setAlertNickname('nicknameCheckFailed');
+      setConfirmNickname('');
+      setValiNickDouble(false);
     }
   };
   // 삭제 버튼
@@ -149,16 +148,14 @@ const MypageEdit = () => {
   const [selectFirstItem, setSelectFirstItem] = useState('');
   const handleSelectFirstItem = (item: string) => {
     setSelectFirstItem(item);
+    setSelectSecondItem(''); // 시/도가 바뀌면 군/구를 다시 고른다
   };
   // 두번째 아이템 리스트
   const [selectSecondItem, setSelectSecondItem] = useState('');
   const handleSelectSecondItem = (item: string) => {
     setSelectSecondItem(item);
   };
-  // 뿌릴 데이터 종류 전달
-  const LOCAL_CODE = useSidoCode(selectFirstItem);
-  const firstItemList = useSidoList(); // 문자열로 된 배열 반환
-  const secondItemList = useGunguList(LOCAL_CODE || selectFirstItem);
+  const secondItemList = GUNGU_BY_SIDO[selectFirstItem] ?? [];
 
   // 완료 조건
   const [submit, setSubmit] = useState(false);
@@ -181,7 +178,7 @@ const MypageEdit = () => {
       return;
     }
 
-    const profileUpdates: Partial<Omit<Profile, 'id'>> = {};
+    const profileUpdates: ProfileChanges = {};
     if (nicknameValue.trim() && valiNickDouble) {
       profileUpdates.nickname = nicknameValue.trim();
     }
@@ -292,7 +289,11 @@ const MypageEdit = () => {
               <div className="mt-1.5">
                 <ButtonSelectItem
                   firstName={selectFirstItem || userSido || '시/도'}
-                  secondName={selectSecondItem || userGungu || '군/구'}
+                  secondName={
+                    selectSecondItem ||
+                    (!selectFirstItem && userGungu) ||
+                    '군/구'
+                  }
                   onClickFirst={handleFirstItem}
                   onClickSecond={handleSecondItem}
                   disabledSecond={disabledSecond}
@@ -324,7 +325,7 @@ const MypageEdit = () => {
       {renderFirstList && (
         <SelectCategoryList
           title="시/도 선택"
-          dataList={firstItemList}
+          dataList={SIDO_LIST}
           getSelectItem={handleSelectFirstItem} // 선택 아이템 가져옴
           onClose={() => setRenderFirstList(false)} // 바깥 영역 누르면 사라짐
         />

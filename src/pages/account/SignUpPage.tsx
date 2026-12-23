@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { fetchProfileByNickname } from '@/lib/api/profile';
+import { isNicknameAvailable } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
-import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
-import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
-import useSidoCode from '@/features/auth/sign-in/hooks/useSidoCode';
+import { GUNGU_BY_SIDO, SIDO_LIST } from '@/features/auth/sign-in/constants/regions';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import SocialLoginButtons from '@/features/auth/oauth/SocialLoginButtons';
 import AccountFormFrame from '@/pages/account/components/AccountFormFrame';
@@ -24,6 +22,7 @@ type AlertProps =
   | 'invalidPassword'
   | 'userEmail'
   | 'userEmailDouble'
+  | 'nicknameCheckFailed'
   | '';
 
 type ConfirmProps = '' | 'doubleCheckNickname';
@@ -121,8 +120,7 @@ const SignUp = () => {
     setConfirmNickname('');
 
     try {
-      const records = await fetchProfileByNickname(trimmed);
-      if (records.length > 0) {
+      if (!(await isNicknameAvailable(trimmed))) {
         setAlertNickname('doubleCheckNickname');
         setIsNicknameVerified(false);
       } else {
@@ -131,7 +129,7 @@ const SignUp = () => {
       }
     } catch (error) {
       logger.error('닉네임 중복 확인 실패', error);
-      setAlertNickname('invalidValue');
+      setAlertNickname('nicknameCheckFailed');
       setIsNicknameVerified(false);
     } finally {
       setIsCheckingNickname(false);
@@ -192,16 +190,14 @@ const SignUp = () => {
   const [selectFirstItem, setSelectFirstItem] = useState('');
   const handleSelectFirstItem = (item: string) => {
     setSelectFirstItem(item);
+    setSelectSecondItem(''); // 시/도가 바뀌면 군/구를 다시 고른다
   };
   // 두번째 아이템 리스트
   const [selectSecondItem, setSelectSecondItem] = useState('');
   const handleSelectSecondItem = (item: string) => {
     setSelectSecondItem(item);
   };
-  // 뿌릴 데이터 종류 전달
-  const LOCAL_CODE = useSidoCode(selectFirstItem);
-  const firstItemList = useSidoList(); // 문자열로 된 배열 반환
-  const secondItemList = useGunguList(LOCAL_CODE || selectFirstItem);
+  const secondItemList = GUNGU_BY_SIDO[selectFirstItem] ?? [];
 
     // 최종 버튼 활성화 조건 버튼 변경 & 데이터 보내기
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -373,7 +369,7 @@ const SignUp = () => {
       {renderFirstList && (
         <SelectCategoryList
           title="시/도 선택"
-          dataList={firstItemList}
+          dataList={SIDO_LIST}
           getSelectItem={handleSelectFirstItem} // 선택 아이템 가져옴
           onClose={() => setRenderFirstList(false)} // 바깥 영역 누르면 사라짐
         />

@@ -167,19 +167,16 @@ export const fetchCommunityPostById = async (
 
 export const createCommunityPost = async (
   payload: Pick<CommunityPost, 'title' | 'content' | 'tag'> & {
-    author_id?: string;
-    author_nickname: string;
     image_urls?: string[];
   }
 ) => {
-  // authorId는 서버가 JWT(@AuthenticationPrincipal)에서 결정한다.
+  // 작성자 ID와 닉네임은 서버가 로그인한 사용자와 그 프로필에서 정한다.
   const response = await authorizedFetch('/community', {
     method: 'POST',
     body: JSON.stringify({
       title: payload.title,
       content: payload.content,
       tag: payload.tag,
-      authorNickname: payload.author_nickname,
       imageUrls: (payload.image_urls ?? []).map(toUploadPath)
     })
   });
@@ -269,12 +266,11 @@ export const fetchComments = async (
 /** 댓글 작성(인증). */
 export const createComment = async (
   postId: string,
-  content: string,
-  authorNickname: string
+  content: string
 ): Promise<CommunityComment> => {
   const response = await authorizedFetch(`/community/${postId}/comments`, {
     method: 'POST',
-    body: JSON.stringify({ content, authorNickname })
+    body: JSON.stringify({ content })
   });
   if (!response.ok) {
     throw new Error('댓글 등록에 실패했습니다.');

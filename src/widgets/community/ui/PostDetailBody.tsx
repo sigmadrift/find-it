@@ -97,8 +97,7 @@ const PostDetailBody: React.FC = () => {
     if (!ensureAuth()) return; // 게스트면 로그인 페이지로
     setCommentSubmitting(true);
     try {
-      const nickname = user?.nickname || user?.email?.split('@')[0] || '익명';
-      const created = await createComment(id, text, nickname);
+      const created = await createComment(id, text);
       setComments((prev) => [...prev, created]);
       setCommentInput('');
     } catch (error) {
