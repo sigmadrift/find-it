@@ -96,10 +96,6 @@ pnpm dev
 | `VITE_API_BASE_URL` | API 서버 주소. 예: `https://<API 도메인>/api`. 없으면 같은 출처의 `/api`를 부른다. |
 | `VITE_API_SECURITY_KEY` | API 요청의 `X-API-KEY` 헤더 |
 | `VITE_APP_BASE_URL` | `og:url` 값. 없으면 지금 페이지의 출처를 쓴다. |
-| `VITE_AUTH_API_URL` | 시도·군구 목록 API의 토큰 발급 주소 |
-| `VITE_CONSUMERKEY` | 시도·군구 목록 API 토큰 발급 키 |
-| `VITE_CONSUMERSECRET` | 시도·군구 목록 API 토큰 발급 비밀값 |
-| `VITE_LOCAL_API_URL` | 시도·군구 목록 API 주소 |
 
 `VITE_`로 시작하는 값은 빌드할 때 브라우저 번들에 그대로 들어간다. 비밀로 지켜야 하는 값은 이 목록에 넣지 않는다.
 

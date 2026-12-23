@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { isNicknameAvailable, updateProfile } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
-import useSidoList from '@/features/auth/sign-in/hooks/useSidoList';
-import useGunguList from '@/features/auth/sign-in/hooks/useGunguList';
-import useSidoCode from '@/features/auth/sign-in/hooks/useSidoCode';
+import { GUNGU_BY_SIDO, SIDO_LIST } from '@/features/auth/sign-in/constants/regions';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
 import ButtonSelectItem from '@/shared/ui/select/ButtonSelectItem';
 import SelectCategoryList from '@/shared/ui/select/SelectCategoryList';
@@ -58,9 +56,6 @@ const ProfileSetupPage = () => {
   const [sido, setSido] = useState('');
   const [gungu, setGungu] = useState('');
   const [openList, setOpenList] = useState<'sido' | 'gungu' | null>(null);
-  const sidoList = useSidoList();
-  const sidoCode = useSidoCode(sido);
-  const gunguList = useGunguList(sidoCode || sido);
 
   const remaining = [
     !isNicknameVerified && '닉네임 중복 확인',
@@ -168,7 +163,7 @@ const ProfileSetupPage = () => {
       {openList === 'sido' && (
         <SelectCategoryList
           title="시/도 선택"
-          dataList={sidoList}
+          dataList={SIDO_LIST}
           getSelectItem={setSido}
           onClose={() => setOpenList(null)}
         />
@@ -176,7 +171,7 @@ const ProfileSetupPage = () => {
       {openList === 'gungu' && (
         <SelectCategoryList
           title="군/구 선택"
-          dataList={gunguList}
+          dataList={GUNGU_BY_SIDO[sido] ?? []}
           getSelectItem={setGungu}
           onClose={() => setOpenList(null)}
         />
