@@ -1,6 +1,10 @@
 import { ItemPage, readTotal } from '@/types/types';
 import { API_BASE_URL, buildHeaders } from '@/lib/api/auth';
 import { lostItemName } from '@/entities/lost/api/getLostItems';
+import {
+  type ItemSearchParams,
+  toApiQuery
+} from '@/features/search/model/searchParams';
 
 interface ApiListResponse<T> {
   success: boolean;
@@ -33,17 +37,14 @@ const EMPTY_PAGE: ItemPage = { items: [], total: 0 };
 
 /** 습득물 키워드 검색 (백엔드 /api/found-items/search) */
 export const searchFoundItems = async (
-  keyword: string,
+  search: ItemSearchParams,
   page: number,
   size: number
 ): Promise<ItemPage> => {
-  const trimmed = keyword.trim();
-  if (!trimmed) return EMPTY_PAGE;
+  if (!search.keyword) return EMPTY_PAGE;
 
   const response = await fetch(
-    `${API_BASE_URL}/found-items/search?keyword=${encodeURIComponent(
-      trimmed
-    )}&page=${page}&size=${size}`,
+    `${API_BASE_URL}/found-items/search?${toApiQuery(search, page, size)}`,
     { headers: buildHeaders() }
   );
   if (!response.ok) {
@@ -73,17 +74,14 @@ export const searchFoundItems = async (
 
 /** 분실물 키워드 검색 (백엔드 /api/lost-items/search) */
 export const searchLostItems = async (
-  keyword: string,
+  search: ItemSearchParams,
   page: number,
   size: number
 ): Promise<ItemPage> => {
-  const trimmed = keyword.trim();
-  if (!trimmed) return EMPTY_PAGE;
+  if (!search.keyword) return EMPTY_PAGE;
 
   const response = await fetch(
-    `${API_BASE_URL}/lost-items/search?keyword=${encodeURIComponent(
-      trimmed
-    )}&page=${page}&size=${size}`,
+    `${API_BASE_URL}/lost-items/search?${toApiQuery(search, page, size)}`,
     { headers: buildHeaders() }
   );
   if (!response.ok) {

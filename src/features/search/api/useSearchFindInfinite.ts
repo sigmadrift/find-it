@@ -4,6 +4,7 @@ import {
 } from '@tanstack/react-query';
 import { ITEM_PAGE_SIZE, ItemPage, nextItemPageParam } from '@/types/types';
 import { searchFoundItems } from '@/features/search/api/searchItems';
+import type { ItemSearchParams } from '@/features/search/model/searchParams';
 
 type SearchFindQueryOptions = Omit<
   UseInfiniteQueryOptions<ItemPage, Error>,
@@ -17,17 +18,17 @@ interface UseSearchFindInfiniteOptions {
 }
 
 export const useSearchFindInfinite = (
-  keyword: string,
+  search: ItemSearchParams,
   options?: UseSearchFindInfiniteOptions
 ) => {
   const pageSize = options?.pageSize ?? ITEM_PAGE_SIZE;
 
   return useInfiniteQuery<ItemPage, Error>({
-    queryKey: ['searchFindResult', keyword, pageSize],
+    queryKey: ['searchFindResult', search, pageSize],
     initialPageParam: 0,
     enabled: options?.enabled,
     queryFn: async ({ pageParam }) =>
-      searchFoundItems(keyword, typeof pageParam === 'number' ? pageParam : 0, pageSize),
+      searchFoundItems(search, typeof pageParam === 'number' ? pageParam : 0, pageSize),
     getNextPageParam: nextItemPageParam(pageSize),
     ...options?.query
   });

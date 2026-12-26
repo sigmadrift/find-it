@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
-import useSearchStore from '@/features/search/model/searchStore';
+import { toSearchString } from '@/features/search/model/searchParams';
 import { CATEGORY_SHORTCUTS } from '@/shared/config/categoryMeta';
 import type { ItemKind } from '@/entities/item/model/itemRow';
 
@@ -35,15 +35,16 @@ const SearchBar = ({
   withShortcuts = false
 }: SearchBarProps) => {
   const navigate = useNavigate();
-  const setKeyword = useSearchStore((s) => s.setKeyword);
   const [kind, setKind] = useState<ItemKind>(defaultKind);
   const [input, setInput] = useState(defaultKeyword);
 
   const search = (term: string) => {
     const keyword = term.trim();
     if (!keyword) return;
-    setKeyword(keyword);
-    navigate(KINDS[kind].resultPath);
+    // 새 검색어는 분류와 기간을 비우고 시작한다.
+    navigate(
+      `${KINDS[kind].resultPath}?${toSearchString({ keyword, category: '', days: null })}`
+    );
   };
 
   const onSubmit = (e: FormEvent) => {
