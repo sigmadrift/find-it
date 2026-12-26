@@ -12,6 +12,7 @@ interface InputFormProps {
   placeholder?: string;
   value: string;
   alertCase?: AlertCase | '';
+  alertMessage?: string;
   confirmCase?: ConfirmCase | '';
 
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -62,6 +63,7 @@ const InputForm: React.ForwardRefRenderFunction<
     placeholder,
     value,
     alertCase,
+    alertMessage,
     confirmCase,
     onChange,
     iconDoubleCheck,
@@ -130,7 +132,7 @@ const InputForm: React.ForwardRefRenderFunction<
           </button>
         )}
       </div>
-      <AlertText alertCase={alertCase} id={alertId} />
+      <AlertText alertCase={alertCase} message={alertMessage} id={alertId} />
       <ConfirmText confirmCase={confirmCase} />
     </div>
   );

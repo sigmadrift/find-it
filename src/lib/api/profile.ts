@@ -60,21 +60,23 @@ export const fetchProfileById = async (
 };
 
 /**
- * 다른 사용자가 이 닉네임을 쓰고 있지 않은지 묻는다. 로그인했으면 본인 닉네임은 사용 가능으로 온다.
- * 서버가 답하지 못하면 사용 가능으로 넘기지 않고 오류를 던진다.
+ * 이 닉네임을 쓸 수 없는 이유를 묻는다. 쓸 수 있으면 null 이다. 로그인했으면 본인 닉네임은 쓸 수 있다.
+ * 서버가 답하지 못하면 쓸 수 있다고 넘기지 않고 오류를 던진다.
  */
-export const isNicknameAvailable = async (nickname: string): Promise<boolean> => {
+export const getNicknameRejection = async (nickname: string): Promise<string | null> => {
   const response = await fetch(
     `${API_BASE_URL}/profiles/nickname-available?nickname=${encodeURIComponent(nickname)}`,
     { headers: buildHeaders({ auth: true }) }
   );
   const json = (await response.json().catch(() => null)) as ApiResponse<{
     available: boolean;
+    message?: string | null;
   }> | null;
   if (!response.ok || typeof json?.data?.available !== 'boolean') {
     throw new Error('닉네임을 확인하지 못했습니다.');
   }
-  return json.data.available;
+  if (json.data.available) return null;
+  return json.data.message || '쓸 수 없는 닉네임입니다.';
 };
 
 export const upsertProfile = async (

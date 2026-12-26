@@ -1,5 +1,5 @@
 import {
-  isNicknameAvailable,
+  getNicknameRejection,
   updateProfile,
   type ProfileChanges
 } from '@/lib/api/profile';
@@ -24,6 +24,7 @@ type AlertProps =
   | 'invalidValue'
   | 'invalidPassword'
   | 'nicknameCheckFailed'
+  | 'nicknameRejected'
   | '';
 type ConfirmProps = 'doubleCheckEmail' | 'doubleCheckNickname' | '';
 
@@ -67,6 +68,7 @@ const MypageEdit = () => {
     setValiNickDouble(false);
   };
 
+  const [nicknameRejection, setNicknameRejection] = useState('');
   // 닉네임 중복확인
   const handleDoubleCheckNickname = async () => {
     try {
@@ -77,8 +79,10 @@ const MypageEdit = () => {
         return;
       }
 
-      if (!(await isNicknameAvailable(trimmed))) {
-        setAlertNickname('doubleCheckNickname');
+      const rejection = await getNicknameRejection(trimmed);
+      if (rejection) {
+        setNicknameRejection(rejection);
+        setAlertNickname('nicknameRejected');
         setConfirmNickname('');
         setValiNickDouble(false);
         return;
@@ -251,6 +255,7 @@ const MypageEdit = () => {
                 onClickDoubleCheck={handleDoubleCheckNickname}
                 onClickDelete={handleDeleteNickname}
                 alertCase={alertNickname}
+                alertMessage={nicknameRejection}
                 confirmCase={confirmNickname}
                 disabledDoubleCheck={!nicknameValue}
               />
