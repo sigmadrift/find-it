@@ -9,9 +9,10 @@ export type AlertCase =
   | 'userEmailDouble'
   | 'userNicknameDouble'
   | 'nicknameCheckFailed'
+  | 'nicknameRejected'
   | 'withdrawFailed';
 
-const ALERT_MESSAGES: Record<AlertCase, string> = {
+const ALERT_MESSAGES: Record<Exclude<AlertCase, 'nicknameRejected'>, string> = {
   doubleCheckEmail: '이미 쓰고 있는 이메일입니다.',
   doubleCheckNickname: '이미 쓰고 있는 닉네임입니다.',
   doubleCheckPassword: '비밀번호가 서로 다릅니다.',
@@ -27,15 +28,17 @@ const ALERT_MESSAGES: Record<AlertCase, string> = {
 
 interface AlertTextProps {
   alertCase?: AlertCase | '';
+  /** nicknameRejected 일 때 보여 줄, 서버가 준 이유 */
+  message?: string;
   id?: string;
 }
 
 /** 입력창 아래 오류 문구 */
-const AlertText = ({ alertCase, id }: AlertTextProps) => {
+const AlertText = ({ alertCase, message, id }: AlertTextProps) => {
   if (!alertCase) return null;
   return (
     <p id={id} role="alert" className="text-caption text-lost mt-1.5">
-      {ALERT_MESSAGES[alertCase]}
+      {alertCase === 'nicknameRejected' ? message : ALERT_MESSAGES[alertCase]}
     </p>
   );
 };

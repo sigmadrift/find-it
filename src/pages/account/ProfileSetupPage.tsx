@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { isNicknameAvailable, updateProfile } from '@/lib/api/profile';
+import { getNicknameRejection, updateProfile } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import { GUNGU_BY_SIDO, SIDO_LIST } from '@/features/auth/sign-in/constants/regions';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
@@ -23,7 +23,7 @@ const ProfileSetupPage = () => {
   const [isNicknameVerified, setIsNicknameVerified] = useState(false);
   const [isCheckingNickname, setIsCheckingNickname] = useState(false);
   const [alertNickname, setAlertNickname] = useState<
-    '' | 'invalidValue' | 'doubleCheckNickname' | 'nicknameCheckFailed'
+    '' | 'invalidValue' | 'nicknameRejected' | 'nicknameCheckFailed'
   >('');
 
   const resetNickname = (value: string) => {
@@ -31,6 +31,8 @@ const ProfileSetupPage = () => {
     setAlertNickname('');
     setIsNicknameVerified(false);
   };
+
+  const [nicknameRejection, setNicknameRejection] = useState('');
 
   const handleNicknameDoubleCheck = async () => {
     const trimmed = nickname.trim();
@@ -41,9 +43,10 @@ const ProfileSetupPage = () => {
     setIsCheckingNickname(true);
     setAlertNickname('');
     try {
-      const taken = !(await isNicknameAvailable(trimmed));
-      setAlertNickname(taken ? 'doubleCheckNickname' : '');
-      setIsNicknameVerified(!taken);
+      const rejection = await getNicknameRejection(trimmed);
+      setNicknameRejection(rejection ?? '');
+      setAlertNickname(rejection ? 'nicknameRejected' : '');
+      setIsNicknameVerified(!rejection);
     } catch (error) {
       logger.error('닉네임 중복 확인 실패', error);
       setAlertNickname('nicknameCheckFailed');
@@ -109,6 +112,7 @@ const ProfileSetupPage = () => {
             onClickDoubleCheck={handleNicknameDoubleCheck}
             onClickDelete={() => resetNickname('')}
             alertCase={alertNickname}
+            alertMessage={nicknameRejection}
             confirmCase={isNicknameVerified ? 'doubleCheckNickname' : ''}
             disabledDoubleCheck={isCheckingNickname || nickname.trim() === ''}
           />

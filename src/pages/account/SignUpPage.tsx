@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { isNicknameAvailable } from '@/lib/api/profile';
+import { getNicknameRejection } from '@/lib/api/profile';
 import InputForm from '@/features/auth/sign-in/ui/InputForm';
 import { GUNGU_BY_SIDO, SIDO_LIST } from '@/features/auth/sign-in/constants/regions';
 import ButtonVariable from '@/shared/ui/buttons/ButtonVariable';
@@ -23,6 +23,7 @@ type AlertProps =
   | 'userEmail'
   | 'userEmailDouble'
   | 'nicknameCheckFailed'
+  | 'nicknameRejected'
   | '';
 
 type ConfirmProps = '' | 'doubleCheckNickname';
@@ -56,6 +57,7 @@ const SignUp = () => {
   const [alertPasswordCheck, setAlertPasswordCheck] = useState<AlertProps>();
   const [alertNickname, setAlertNickname] = useState<AlertProps>();
   const [confirmNickname, setConfirmNickname] = useState<ConfirmProps>('');
+  const [nicknameRejection, setNicknameRejection] = useState('');
 
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
@@ -120,8 +122,10 @@ const SignUp = () => {
     setConfirmNickname('');
 
     try {
-      if (!(await isNicknameAvailable(trimmed))) {
-        setAlertNickname('doubleCheckNickname');
+      const rejection = await getNicknameRejection(trimmed);
+      if (rejection) {
+        setNicknameRejection(rejection);
+        setAlertNickname('nicknameRejected');
         setIsNicknameVerified(false);
       } else {
         setConfirmNickname('doubleCheckNickname');
@@ -331,6 +335,7 @@ const SignUp = () => {
             onClickDoubleCheck={handleNicknameDoubleCheck}
             onClickDelete={handleDeleteNickname}
             alertCase={alertNickname}
+            alertMessage={nicknameRejection}
             confirmCase={confirmNickname}
             disabledDoubleCheck={
               isCheckingNickname || nicknameValue.trim() === ''
