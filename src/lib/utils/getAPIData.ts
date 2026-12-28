@@ -8,11 +8,20 @@ interface FoundItemDetailResponse {
     atcId?: string;
     fdPrdtNm?: string;
     prdtClNm?: string;
-    /** 보관 장소. 습득 장소와 연락처는 서버가 주지 않는다. */
+    /** 보관 장소 */
     depPlace?: string;
     fdYmd?: string;
     fdSbjt?: string;
     fdFilePathImg?: string | null;
+    /** 출처의 상세 정보. 상세 API 가 없는 출처는 값이 모두 null 이다. */
+    detail?: {
+      tel?: string | null;
+      orgNm?: string | null;
+      fdPlace?: string | null;
+      fdHor?: string | null;
+      csteSteNm?: string | null;
+      uniq?: string | null;
+    } | null;
   } | null;
 }
 
@@ -38,6 +47,16 @@ export const getSearchId = async (id: string): Promise<DetailData> => {
     place: item.depPlace ?? '',
     date: item.fdYmd ?? '',
     item_type: item.prdtClNm ?? '',
-    description: item.fdSbjt ?? ''
+    description: item.fdSbjt ?? '',
+    extra: item.detail
+      ? {
+          tel: item.detail.tel ?? '',
+          orgName: item.detail.orgNm ?? '',
+          foundPlace: item.detail.fdPlace ?? '',
+          foundHour: item.detail.fdHor ?? '',
+          status: item.detail.csteSteNm ?? '',
+          notes: item.detail.uniq ?? ''
+        }
+      : undefined
   };
 };
