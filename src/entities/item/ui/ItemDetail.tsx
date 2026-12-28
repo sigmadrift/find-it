@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, ChevronLeft, Share2 } from 'lucide-react';
+import { Bookmark, ChevronLeft, Phone, Share2 } from 'lucide-react';
 import KakaoMap from '@/shared/ui/KakaoMap';
 import { mapTarget } from '@/entities/item/model/mapTarget';
 import { LoadError } from '@/shared/ui/QueryState';
@@ -131,10 +131,17 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
   };
 
   // 습득물 내용은 대개 "<물품명>을 습득하여 보관하고 있습니다." 같은 문장이다. 물품명과 같으면 두지 않는다.
+  const extra = detail.extra;
+  // 기관이 적은 안내가 있으면 그것을 쓴다. 특이사항까지 들어 있다.
   const description =
-    detail.description.trim() !== detail.item_name.trim()
+    extra?.notes ||
+    (detail.description.trim() !== detail.item_name.trim()
       ? detail.description.trim()
-      : '';
+      : '');
+  // 시각은 0~23 의 숫자일 때만 붙인다.
+  const foundHour = /^\d{1,2}$/.test(extra?.foundHour ?? '')
+    ? ` ${Number(extra?.foundHour)}시`
+    : '';
 
   const buttons = (width: string) => (
     <>
@@ -160,6 +167,15 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
         <Share2 aria-hidden size={18} strokeWidth={1.75} />
         {canNativeShare() ? '공유하기' : '주소 복사'}
       </button>
+      {extra?.tel && (
+        <a
+          href={`tel:${extra.tel.replace(/[^\d+]/g, '')}`}
+          className={`rounded-control bg-signal text-body hover:bg-signal/90 flex h-11 items-center justify-center gap-2 px-4 font-semibold text-white transition-colors md:hidden ${width}`}
+        >
+          <Phone aria-hidden size={18} strokeWidth={1.75} />
+          전화
+        </a>
+      )}
     </>
   );
 
@@ -179,9 +195,35 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
       </h1>
 
       <dl className="border-line mt-5 border-t">
-        <InfoRow label={meta.placeLabel}>{detail.place || '알 수 없음'}</InfoRow>
+        {extra?.status && (
+          <InfoRow label="보관 상태">
+            <span className="font-semibold">{extra.status}</span>
+          </InfoRow>
+        )}
+        <InfoRow label={meta.placeLabel}>
+          {detail.place || '알 수 없음'}
+          {extra?.orgName && extra.orgName !== detail.place && (
+            <span className="text-slate"> ({extra.orgName})</span>
+          )}
+        </InfoRow>
+        {extra?.tel && (
+          <InfoRow label="전화">
+            <a
+              href={`tel:${extra.tel.replace(/[^\d+]/g, '')}`}
+              className="text-signal tabular-nums underline-offset-4 hover:underline"
+            >
+              {extra.tel}
+            </a>
+          </InfoRow>
+        )}
+        {extra?.foundPlace && (
+          <InfoRow label="습득 장소">{extra.foundPlace}</InfoRow>
+        )}
         <InfoRow label={meta.dateLabel}>
-          <span className="tabular-nums">{formatDisplayDate(detail.date)}</span>
+          <span className="tabular-nums">
+            {formatDisplayDate(detail.date)}
+            {foundHour}
+          </span>
         </InfoRow>
         <InfoRow label="분류">{detail.item_type || '알 수 없음'}</InfoRow>
         <InfoRow label="관리번호">
@@ -200,7 +242,9 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
 
       <p className="text-body text-slate mt-6">
         {isGet
-          ? '물건을 찾으러 가기 전에 보관 장소에 연락해 보관 중인지 확인하세요.'
+          ? extra?.tel
+            ? '물건을 찾으러 가기 전에 위 번호로 전화해 보관 중인지 확인하세요. 찾을 때는 신분증이 필요합니다.'
+            : '물건을 찾으러 가기 전에 보관 장소에 연락해 보관 중인지 확인하세요.'
           : '이 물건을 주웠다면 가까운 경찰서에 맡겨 주세요.'}
       </p>
 

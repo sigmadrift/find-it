@@ -54,4 +54,22 @@ export interface DetailData {
   date: string;
   item_type: string;
   description: string;
+  /** 보관 기관이 올린 상세 정보. 출처가 주지 않으면 없다. */
+  extra?: ItemDetailExtra;
+}
+
+/** 값이 없는 항목은 빈 문자열이다. */
+export interface ItemDetailExtra {
+  /** 보관 기관 전화번호 */
+  tel: string;
+  /** 보관 기관 이름 */
+  orgName: string;
+  /** 습득 장소 */
+  foundPlace: string;
+  /** 습득 시각(시, 0~23) */
+  foundHour: string;
+  /** 보관 상태. 예: 보관중 */
+  status: string;
+  /** 기관이 적은 안내와 특이사항 */
+  notes: string;
 }
