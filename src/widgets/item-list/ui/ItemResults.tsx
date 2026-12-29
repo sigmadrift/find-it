@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LayoutGrid, List, type LucideIcon } from 'lucide-react';
-import ItemCardGrid, {
+import {
+  ItemCardDays,
   ItemCardGridSkeleton
 } from '@/entities/item/ui/ItemCard';
 import ItemLedger, { ItemLedgerSkeleton } from '@/entities/item/ui/ItemLedger';
@@ -184,7 +185,7 @@ const ItemResults = ({ kind, query, empty }: ItemResultsProps) => {
           {items.length === 0 ? (
             empty
           ) : view === 'card' ? (
-            <ItemCardGrid kind={kind} items={items} />
+            <ItemCardDays kind={kind} items={items} />
           ) : (
             <ItemLedger kind={kind} items={items} />
           )}
