@@ -11,6 +11,27 @@ interface KakaoMapProps {
   className?: string;
 }
 
+const KAKAO_SDK_URL =
+  'https://dapi.kakao.com/v2/maps/sdk.js?appkey=81817b0c6c4ccb3a91340d84e5b8a3ac&libraries=services&autoload=false';
+
+// 지도는 상세 화면에서만 쓴다. 첫 화면을 막지 않도록 SDK는 지도를 처음 그릴 때 한 번만 싣는다.
+let kakaoSdk: Promise<void> | undefined;
+const loadKakaoSdk = () => {
+  kakaoSdk ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = KAKAO_SDK_URL;
+    script.async = true;
+    script.onload = () => (window as any).kakao.maps.load(() => resolve());
+    script.onerror = () => {
+      script.remove();
+      kakaoSdk = undefined;
+      reject(new Error('카카오 지도 SDK를 불러오지 못했습니다.'));
+    };
+    document.head.appendChild(script);
+  });
+  return kakaoSdk;
+};
+
 const KakaoMap = ({ place, query = place, note, className }: KakaoMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const [isKakaoLoaded, setIsKakaoLoaded] = useState(false);
@@ -18,29 +39,15 @@ const KakaoMap = ({ place, query = place, note, className }: KakaoMapProps) => {
   const [mapReady, setMapReady] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    if ((window as any).kakao?.maps) {
-      setIsKakaoLoaded(true);
-      return;
-    }
-
-    const script = document.querySelector<HTMLScriptElement>(
-      'script[src*="dapi.kakao.com"]'
+    let canceled = false;
+    loadKakaoSdk().then(
+      () => {
+        if (!canceled) setIsKakaoLoaded(true);
+      },
+      () => {} // 못 실으면 placeholder 유지
     );
-    if (!script) {
-      return;
-    }
-
-    const handleLoad = () => {
-      setIsKakaoLoaded(true);
-    };
-
-    script.addEventListener('load', handleLoad);
     return () => {
-      script.removeEventListener('load', handleLoad);
+      canceled = true;
     };
   }, []);
 
@@ -115,7 +122,7 @@ const KakaoMap = ({ place, query = place, note, className }: KakaoMapProps) => {
       }
     };
 
-    kakao.maps.load(renderMap);
+    renderMap();
 
     return () => {
       canceled = true;

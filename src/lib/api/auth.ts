@@ -43,13 +43,6 @@ const resolveApiBaseUrl = () => {
     logger.warn('VITE_API_BASE_URL이 없어 같은 출처의 /api 를 부릅니다.');
     return '/api';
   }
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    base.startsWith('http://')
-  ) {
-    return `${window.location.origin}/api`;
-  }
   return base;
 };
 

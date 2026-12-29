@@ -2,13 +2,13 @@
 
 ### 전국 유실물을 한눈에, 잃어버린 소중함을 되찾다
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-4F7EFF?style=for-the-badge)](https://find-it-alpha.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-4F7EFF?style=for-the-badge)](https://findit.devyoung.dev/)
 [![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github)](https://github.com/FRONTENDSCHOOL8/find-it)
-[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000000?style=for-the-badge&logo=vercel)](https://find-it-alpha.vercel.app/)
+[![Caddy](https://img.shields.io/badge/Served_by-Caddy-1F88C0?style=for-the-badge&logo=caddy)](https://findit.devyoung.dev/)
 
 **경찰청 Open API 연동 · 실시간 키워드 알림 · 커뮤니티 기반 분실물 찾기**
 
-[📱 데모 체험하기](https://find-it-alpha.vercel.app/) • [📖 API 명세서](API_SPEC.md) • [🗒️ 개발 노트](find-it.md)
+[📱 데모 체험하기](https://findit.devyoung.dev/) • [📖 API 명세서](API_SPEC.md) • [🗒️ 개발 노트](find-it.md)
 
 ---
 
@@ -89,7 +89,7 @@ pnpm dev
 
 ### 📋 필수 환경 변수
 
-값은 저장소에 올리지 않는다. 로컬에서는 `.env.local`에 적는다.
+로컬에서는 `.env.local`에 적는다. 운영 빌드의 값은 아래 배포 절을 본다.
 
 | 이름 | 쓰는 곳 |
 | --- | --- |
@@ -99,27 +99,39 @@ pnpm dev
 
 `VITE_`로 시작하는 값은 빌드할 때 브라우저 번들에 그대로 들어간다. 비밀로 지켜야 하는 값은 이 목록에 넣지 않는다.
 
-### 배포 (Cloudflare Pages)
+### 배포 (API 서버와 같은 서버의 Caddy)
 
-Cloudflare Pages 프로젝트를 이 저장소에 Git으로 연결하고 다음 값을 넣는다.
+`main`에 푸시하면 `.github/workflows/deploy.yml`이 빌드해서 운영 서버에 올린다. 서버의 Caddy가 `/var/www/findit/current`를 정적 파일로 내보낸다. API 서버 컨테이너는 건드리지 않는다.
 
-| 설정 | 값 |
+- 빌드: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm build`. Node는 `.node-version`, pnpm은 `package.json`의 `packageManager`를 따른다. 비밀이 아닌 `VITE_` 값은 워크플로에 적혀 있다.
+- 올리기: `dist`를 SSH로 복사하고 `deploy/publish.sh`가 `/var/www/findit/releases/<커밋>-<실행 번호>.<시도>`에 푼 뒤 `current` 링크를 바꾼다. 바로 전 판은 `previous`로 남고 최근 5개 판만 둔다.
+- 응답 규칙은 `deploy/findit-web.caddy`에 있다.
+
+| 요청 | 응답 |
 | --- | --- |
-| Framework preset | None |
-| Build command | `pnpm build` |
-| Build output directory | `dist` |
-| Root directory | 비움 (저장소 루트) |
-| 환경 변수 | 위 표의 `VITE_` 변수 전부. Production과 Preview에 각각 넣는다. |
-| `PNPM_VERSION` | `9.10.0` (`package.json`의 `packageManager`와 같은 값) |
+| `/assets/*` (있음) | `Cache-Control: public, max-age=31536000, immutable`. `current`에 없으면 `previous`에서 찾는다. |
+| `/assets/*` (없음) | 404, `Cache-Control: no-store` |
+| 확장자가 붙은 경로 (`/robots.txt`, `/favicon.svg` 등) | 있으면 그 파일과 `no-cache`, 없으면 404와 `no-store` |
+| 그 밖의 경로 (`/`, `/getlist` 등) | `index.html`, `Cache-Control: no-cache` |
 
-- Node 버전은 저장소 루트의 `.node-version`이 정한다. Cloudflare 빌드 이미지가 이 파일을 읽는다.
-- `pnpm-lock.yaml`을 커밋해 둔다. 잠금 파일이 있어야 빌드마다 같은 의존성 버전이 깔린다.
-- SPA 경로 대체는 따로 설정하지 않는다. `dist`에 `404.html`이 없으면 Cloudflare Pages가 모르는 경로에 `index.html`을 준다.
-- `public/_redirects`를 두지 않는다. Cloudflare Pages는 이 파일로 외부 주소에 프록시하지 못한다.
-- 업로드 이미지(`/uploads/...`)는 프론트가 `VITE_API_BASE_URL`의 출처로 바꿔 API 서버에서 직접 연다. Pages 쪽 설정은 필요 없다.
-- 새 프론트 주소를 API 서버의 CORS 허용 출처(`FRONTEND_BASE_URL`)에 넣어야 API 호출이 열린다.
+저장소 Settings > Secrets and variables > Actions에 넣을 시크릿:
 
-`vercel.json`은 Vercel 배포를 끝낼 때까지 남겨 둔다.
+| 이름 | 값 |
+| --- | --- |
+| `VITE_API_SECURITY_KEY` | 위 표의 키 |
+| `SSH_HOST`, `SSH_USER`, `SSH_KEY` | `findit-server` 저장소의 같은 이름 시크릿과 같은 값 |
+
+서버에서 처음 한 번 할 일:
+
+```bash
+sudo mkdir -p /var/www/findit/releases && sudo chown -R "$USER": /var/www/findit
+sudo cp findit-web.caddy /etc/caddy/findit-web.caddy   # 이 저장소의 deploy/findit-web.caddy
+# /etc/caddy/Caddyfile 맨 위에 `import /etc/caddy/findit-web.caddy`,
+# 사이트 블록 `findit.devyoung.dev { import findit_web }` 를 넣는다.
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+되돌리기: 서버에서 `ls -t /var/www/findit/releases`로 판 이름을 보고 `bash ~/findit-web/publish.sh <판 이름>`을 실행한다. 링크만 바뀌므로 바로 적용된다.
 
 ---
 
@@ -154,7 +166,7 @@ Cloudflare Pages 프로젝트를 이 저장소에 Git으로 연결하고 다음 
 
 ### DevOps & Tools
 
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![Caddy](https://img.shields.io/badge/Caddy-1F88C0?style=flat-square&logo=caddy&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat-square&logo=pnpm&logoColor=white)
 ![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=flat-square&logo=eslint&logoColor=white)
 ![Prettier](https://img.shields.io/badge/Prettier-F7B93E?style=flat-square&logo=prettier&logoColor=black)
