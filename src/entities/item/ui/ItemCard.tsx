@@ -26,9 +26,11 @@ interface ItemCardProps {
   kind: ItemKind;
   /** 날짜별 묶음 안에서는 날짜를 되풀이하지 않는다. */
   hideDate?: boolean;
+  /** 분류 자리에 대신 적을 말. 닮은 습득물에서 닮은 까닭을 적는다. */
+  note?: string;
 }
 
-const ItemCard = ({ row, kind, hideDate = false }: ItemCardProps) => {
+const ItemCard = ({ row, kind, hideDate = false, note }: ItemCardProps) => {
   const Icon = getCategoryIcon(row.prdtClNm);
   return (
     <li
@@ -53,7 +55,9 @@ const ItemCard = ({ row, kind, hideDate = false }: ItemCardProps) => {
         </Link>
         <p className="text-body text-slate mt-0.5 truncate">{row.place}</p>
         <p className="text-caption text-slate mt-1 flex items-baseline gap-3">
-          <span className="truncate">{row.category}</span>
+          <span className={`truncate ${note ? 'text-signal' : ''}`}>
+            {note ?? row.category}
+          </span>
           {!hideDate && (
             <span className="ml-auto shrink-0 tabular-nums">
               {formatDisplayDate(row.rawDate)}
@@ -77,6 +81,8 @@ interface ItemCardGridProps {
   /** 열 수 클래스. 기본은 모바일 1열, 태블릿 2열, 데스크톱 3열. */
   cols?: string;
   hideDate?: boolean;
+  /** 물품 id별로 분류 자리에 대신 적을 말 */
+  notes?: Record<string, string>;
 }
 
 /** 물품 타일 격자(카드형 보기). 홈, 습득물·분실물 목록, 검색 결과가 쓴다. */
@@ -84,7 +90,8 @@ const ItemCardGrid = ({
   kind,
   items,
   cols = DEFAULT_COLS,
-  hideDate
+  hideDate,
+  notes
 }: ItemCardGridProps) => (
   <ul className={`${GRID} ${cols}`}>
     {items.map((item, index) => (
@@ -93,6 +100,7 @@ const ItemCardGrid = ({
         row={toItemRow(item, kind)}
         kind={kind}
         hideDate={hideDate}
+        note={notes?.[item.atcId]}
       />
     ))}
   </ul>

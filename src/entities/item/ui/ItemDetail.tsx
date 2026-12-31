@@ -344,11 +344,7 @@ const ItemDetail = ({ detail, kind }: ItemDetailProps) => {
               </p>
               {desktopActions}
             </div>
-            <SimilarFound
-              name={detail.item_name}
-              category={detail.item_type}
-              lostYmd={detail.date}
-            />
+            <SimilarFound lostId={detail.id} name={detail.item_name} />
           </div>
         )}
       </div>
