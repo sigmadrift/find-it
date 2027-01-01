@@ -33,6 +33,7 @@
   --color-paper: #ffffff;
   --color-signal: #1f4fd8;
   --color-lost: #b4440f;
+  --color-kept: #17794a;
 
   /* 반응형 브레이크포인트 */
   --breakpoint-sm: 375px;

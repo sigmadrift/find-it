@@ -18,39 +18,66 @@ interface CategoryRule {
   /** prdtClNm 안에 포함되면 매칭되는 키워드 */
   keywords: string[];
   Icon: LucideIcon;
+  /** 사진 없는 물품의 아이콘 칸 색(바탕과 선). 분류를 눈으로 가려내게 한다. */
+  tone: string;
 }
 
+const TONE = {
+  blue: 'bg-[#e9effc] text-[#2f55b5]',
+  teal: 'bg-[#e3f3f1] text-[#1d6f68]',
+  amber: 'bg-[#f8eedb] text-[#8a5a12]',
+  violet: 'bg-[#efeafa] text-[#5d45a8]',
+  rose: 'bg-[#f9e9ec] text-[#a23a55]',
+  green: 'bg-[#e6f3e6] text-[#2f6f3a]',
+  neutral: 'bg-ground text-slate'
+};
+
 const RULES: CategoryRule[] = [
-  { keywords: ['휴대폰', '통신', '스마트', '아이폰', '폰'], Icon: Smartphone },
+  { keywords: ['휴대폰', '통신', '스마트', '아이폰', '폰'], Icon: Smartphone,
+    tone: TONE.blue },
   {
     keywords: ['전자', '컴퓨터', '노트북', '카메라', '이어폰', '전자기기'],
-    Icon: Headphones
+    Icon: Headphones,
+    tone: TONE.blue
   },
-  { keywords: ['지갑'], Icon: Wallet },
-  { keywords: ['가방', '쇼핑백', '백팩'], Icon: ShoppingBag },
+  { keywords: ['지갑'], Icon: Wallet,
+    tone: TONE.amber },
+  { keywords: ['가방', '쇼핑백', '백팩'], Icon: ShoppingBag,
+    tone: TONE.violet },
   {
     keywords: ['카드', '증명', '신분', '면허', '여권', '서류'],
-    Icon: CreditCard
+    Icon: CreditCard,
+    tone: TONE.teal
   },
-  { keywords: ['의류', '옷', '신발'], Icon: Shirt },
+  { keywords: ['의류', '옷', '신발'], Icon: Shirt,
+    tone: TONE.rose },
   {
     keywords: ['귀금속', '반지', '목걸이', '시계', '악세', '액세'],
-    Icon: Gem
+    Icon: Gem,
+    tone: TONE.amber
   },
-  { keywords: ['현금', '수표', '유가증권', '상품권'], Icon: Banknote },
-  { keywords: ['도서', '책'], Icon: BookOpen },
-  { keywords: ['자동차', '차량'], Icon: Car },
-  { keywords: ['악기'], Icon: Music }
+  { keywords: ['현금', '수표', '유가증권', '상품권'], Icon: Banknote,
+    tone: TONE.green },
+  { keywords: ['도서', '책'], Icon: BookOpen,
+    tone: TONE.teal },
+  { keywords: ['자동차', '차량'], Icon: Car,
+    tone: TONE.neutral },
+  { keywords: ['악기'], Icon: Music,
+    tone: TONE.violet }
 ];
 
-/** prdtClNm(품목 분류명)에 맞는 분류 아이콘을 얻는다. */
-export const getCategoryIcon = (prdtClNm?: string): LucideIcon => {
+const findRule = (prdtClNm?: string) => {
   const name = (prdtClNm ?? '').replace(/\s/g, '');
-  return (
-    RULES.find((rule) => rule.keywords.some((k) => name.includes(k)))?.Icon ??
-    Package
-  );
+  return RULES.find((rule) => rule.keywords.some((k) => name.includes(k)));
 };
+
+/** prdtClNm(품목 분류명)에 맞는 분류 아이콘을 얻는다. */
+export const getCategoryIcon = (prdtClNm?: string): LucideIcon =>
+  findRule(prdtClNm)?.Icon ?? Package;
+
+/** 분류 아이콘 칸의 색 클래스. */
+export const getCategoryTone = (prdtClNm?: string): string =>
+  findRule(prdtClNm)?.tone ?? TONE.neutral;
 
 /** prdtClNm("대분류 > 소분류")을 짧은 대분류 라벨로 정리한다. */
 export const formatCategoryLabel = (prdtClNm?: string): string => {

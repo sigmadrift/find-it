@@ -9,9 +9,9 @@ import SiteFooter from '@/widgets/footer/ui/SiteFooter';
 import EmptyState from '@/shared/ui/EmptyState';
 import { LoadError } from '@/shared/ui/QueryState';
 
-const RECENT_COUNT = 8;
-// 8건을 4열 2줄로 둔다. 모바일은 2열이다.
-const RECENT_COLS = 'grid-cols-2 md:grid-cols-4';
+const RECENT_COUNT = 9;
+// 9건을 3열 3줄로 둔다. 태블릿은 2열, 모바일은 1열이다.
+const RECENT_COLS = 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
 const Main = () => {
   const { data, isLoading, isError, refetch } = useFoundItemsInfinite({
