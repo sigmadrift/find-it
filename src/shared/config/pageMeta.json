@@ -14,6 +14,8 @@
     "description": "전국에 접수된 분실 신고를 모아 보여 줍니다. 주운 물건의 주인을 찾을 때 확인하세요.",
     "index": true
   },
+  "/place/:name": { "server": true },
+  "/category/:name": { "server": true },
   "/getlist/detail/:id": { "title": "습득물 상세" },
   "/lostlist/detail/:id": { "title": "분실물 상세" },
   "/searchfindresult": { "title": "습득물 검색 결과" },

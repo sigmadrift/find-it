@@ -5,10 +5,13 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const toAlt = (path) => path.replace(/^\//, '').replace(/:\w+/g, '[^/]+');
 
-const router = [...read('src/app/router/AppRouter.tsx').matchAll(/path="([^"]+)"/g)]
+const meta = JSON.parse(read('src/shared/config/pageMeta.json'));
+// 서버가 내보내는 화면은 Caddy 가 @server 로 넘기므로 @screen 에 없다.
+const served = Object.keys(meta).filter((path) => meta[path].server);
+const routes = [...read('src/app/router/AppRouter.tsx').matchAll(/path="([^"]+)"/g)]
   .map((m) => m[1])
   .filter((path) => path !== '*');
-const meta = JSON.parse(read('src/shared/config/pageMeta.json'));
+const router = routes.filter((path) => !served.includes(path));
 const caddy = read('deploy/findit-web.caddy');
 
 const caddyAlts = (name) => {
@@ -34,7 +37,13 @@ compare(
   Object.entries(meta).filter(([, entry]) => entry.index).map(([path]) => toAlt(path)),
   caddyAlts('hidden')
 );
-const unknown = Object.keys(meta).filter((path) => !router.includes(path));
+const proxied = (caddy.match(/@server path (.*)/)?.[1] ?? '').split(/\s+/);
+compare(
+  'Caddy @server 와 pageMeta.json 의 server',
+  served.map((path) => path.replace(/:\w+/g, '*')),
+  proxied.filter((path) => path !== '/sitemap.xml')
+);
+const unknown = Object.keys(meta).filter((path) => !routes.includes(path));
 if (unknown.length) {
   problems.push(`pageMeta.json 에만 있는 경로: ${unknown.join(', ')}`);
 }
@@ -43,4 +52,4 @@ if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`화면 경로 ${router.length}개가 라우터, Caddy, 페이지 정보 표에서 일치합니다.`);
+console.log(`화면 경로 ${routes.length}개가 라우터, Caddy, 페이지 정보 표에서 일치합니다.`);
