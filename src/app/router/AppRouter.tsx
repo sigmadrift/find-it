@@ -6,6 +6,7 @@ import RequireAuth from '@/features/auth/ui/RequireAuth';
 // 라우트별 코드 스플리팅 (Suspense는 AppProviders에 설정됨)
 const Main = lazy(() => import('@/pages/main/MainPage'));
 const GetList = lazy(() => import('@/pages/find/GetListPage'));
+const FoundGroup = lazy(() => import('@/pages/find/FoundGroupPage'));
 const GetDetail = lazy(() => import('@/pages/find/GetDetailPage'));
 const LostList = lazy(() => import('@/pages/lost/LostListPage'));
 const LostDetail = lazy(() => import('@/pages/lost/LostDetailPage'));
@@ -43,6 +44,8 @@ const AppRouter = () => {
         <Route path="/" element={<Main />} />
         <Route path="/getlist" element={<GetList />} />
         <Route path="/getlist/detail/:id" element={<GetDetail />} />
+        <Route path="/place/:name" element={<FoundGroup by="place" />} />
+        <Route path="/category/:name" element={<FoundGroup by="category" />} />
         <Route path="/lostlist" element={<LostList />} />
         <Route path="/lostlist/detail/:id" element={<LostDetail />} />
         {/* 예전 중간 검색 화면. 목록 화면 위에 검색창이 있으므로 목록으로 보낸다. */}

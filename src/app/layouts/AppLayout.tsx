@@ -17,6 +17,16 @@ const AppLayoutInner = () => {
     (import.meta.env.VITE_APP_BASE_URL as string | undefined)?.trim() ||
     `${window.location.origin}/`;
   const meta = pageMetaOf(location.pathname);
+  // 서버가 채워 보낸 설명, canonical, og 정보는 그 주소의 것이고 data-rh 가 없다. 다른 화면으로 옮기면 지운다.
+  useEffect(() => {
+    if (meta) {
+      document.head
+        .querySelectorAll(
+          'link[rel="canonical"]:not([data-rh]), meta[property="og:url"]:not([data-rh]), meta[name="description"]:not([data-rh]), meta[property="og:title"]:not([data-rh]), meta[property="og:description"]:not([data-rh])'
+        )
+        .forEach((tag) => tag.remove());
+    }
+  }, [meta]);
   const pageUrl =
     appUrl.replace(/\/+$/, '') + (location.pathname.replace(/\/+$/, '') || '/');
   const headerConfig = useHeaderState();
@@ -34,7 +44,8 @@ const AppLayoutInner = () => {
     }
 
     const normalized = hash.startsWith('#') ? hash.slice(1) : hash;
-    const shouldRedirect = /type=recovery/.test(normalized) || /error=/.test(normalized);
+    const shouldRedirect =
+      /type=recovery/.test(normalized) || /error=/.test(normalized);
     if (!shouldRedirect) {
       return;
     }
@@ -69,24 +80,26 @@ const AppLayoutInner = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{meta.title}</title>
-        <meta name="description" content={meta.description} />
-        <meta property="og:title" content={meta.title} />
-        <meta property="og:description" content={meta.description} />
-        <meta property="og:url" content={pageUrl} />
-        {meta.index ? (
-          <link rel="canonical" href={pageUrl} />
-        ) : (
-          <meta name="robots" content="noindex" />
-        )}
-      </Helmet>
+      {meta && (
+        <Helmet>
+          <title>{meta.title}</title>
+          <meta name="description" content={meta.description} />
+          <meta property="og:title" content={meta.title} />
+          <meta property="og:description" content={meta.description} />
+          <meta property="og:url" content={pageUrl} />
+          {meta.index ? (
+            <link rel="canonical" href={pageUrl} />
+          ) : (
+            <meta name="robots" content="noindex" />
+          )}
+        </Helmet>
+      )}
 
       {visible && <Header {...headerProps} />}
 
       <Navigation />
 
-      <div className="w-full min-h-nav-safe pt-nav-safe pb-nav-safe">
+      <div className="min-h-nav-safe pt-nav-safe pb-nav-safe w-full">
         <Outlet />
       </div>
     </>

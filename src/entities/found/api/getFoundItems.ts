@@ -19,14 +19,23 @@ export interface GetFoundItemsResponse {
   >;
 }
 
+/** 목록을 좁히는 조건. 서버의 값과 글자까지 같아야 한다. */
+export interface FoundItemsFilter {
+  place?: string;
+  category?: string;
+}
+
 export const getFoundItems = async (
   page: number,
-  size: number
+  size: number,
+  filter: FoundItemsFilter = {}
 ): Promise<ItemPage> => {
-  const response = await fetch(
-    `${API_BASE_URL}/found-items?page=${page}&size=${size}`,
-    { headers: buildHeaders() }
-  );
+  const params = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filter.place) params.set('place', filter.place);
+  if (filter.category) params.set('category', filter.category);
+  const response = await fetch(`${API_BASE_URL}/found-items?${params}`, {
+    headers: buildHeaders()
+  });
 
   if (!response.ok) {
     throw new Error('습득물 목록을 불러오지 못했습니다.');
