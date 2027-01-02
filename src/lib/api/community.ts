@@ -16,6 +16,8 @@ export interface CommunityPost {
   image_urls: string[];
   like_count: number;
   liked: boolean;
+  /** 신고가 쌓여 숨겨진 글. 작성자와 관리자에게만 온다. */
+  hidden: boolean;
   created_at: string;
   updated_at?: string;
 }
@@ -50,6 +52,7 @@ interface CommunityPostApi {
   imageUrls?: string[] | null;
   likeCount?: number | null;
   liked?: boolean | null;
+  hidden?: boolean | null;
   createdAt: string;
   updatedAt?: string | null;
 }
@@ -64,6 +67,7 @@ const toPost = (r: CommunityPostApi): CommunityPost => ({
   image_urls: (r.imageUrls ?? []).map(toUploadUrl),
   like_count: r.likeCount ?? 0,
   liked: r.liked ?? false,
+  hidden: r.hidden ?? false,
   created_at: r.createdAt,
   updated_at: r.updatedAt ?? undefined
 });
@@ -149,11 +153,12 @@ export const searchCommunityPosts = async (
   return json.data.map(toPost);
 };
 
+/** 글 하나. 숨겨진 글은 작성자와 관리자에게만 오므로 로그인했으면 토큰을 싣는다. */
 export const fetchCommunityPostById = async (
   id: string
 ): Promise<CommunityPost | null> => {
-  const response = await fetch(`${API_BASE_URL}/community/${id}`, {
-    headers: buildHeaders()
+  const response = await authorizedFetch(`/community/${id}`, {
+    method: 'GET'
   });
   if (!response.ok) {
     return null;
@@ -219,7 +224,11 @@ export const deleteCommunityPost = async (id: string) => {
 export interface CommunityComment {
   id: string;
   post_id: string;
-  content: string;
+  /** null이면 내가 읽을 수 없는 비밀 댓글이다. */
+  content: string | null;
+  secret: boolean;
+  /** 신고가 쌓여 숨겨진 댓글. 작성자와 관리자에게만 온다. */
+  hidden: boolean;
   author_id: string | null;
   author_nickname: string | null;
   created_at: string;
@@ -229,7 +238,10 @@ export interface CommunityComment {
 interface CommunityCommentApi {
   id: string;
   postId: string;
-  content: string;
+  content?: string | null;
+  secret?: boolean | null;
+  readable?: boolean | null;
+  hidden?: boolean | null;
   authorId: string | null;
   authorNickname: string | null;
   createdAt: string;
@@ -239,19 +251,21 @@ interface CommunityCommentApi {
 const toComment = (r: CommunityCommentApi): CommunityComment => ({
   id: r.id,
   post_id: r.postId,
-  content: r.content,
+  content: r.readable === false ? null : (r.content ?? ''),
+  secret: r.secret ?? false,
+  hidden: r.hidden ?? false,
   author_id: r.authorId ?? null,
   author_nickname: r.authorNickname ?? null,
   created_at: r.createdAt,
   updated_at: r.updatedAt ?? undefined
 });
 
-/** 댓글 목록(공개). */
+/** 댓글 목록(공개). 비밀 댓글을 읽을 수 있는지는 사람마다 달라 로그인했으면 토큰을 싣는다. */
 export const fetchComments = async (
   postId: string
 ): Promise<CommunityComment[]> => {
-  const response = await fetch(`${API_BASE_URL}/community/${postId}/comments`, {
-    headers: buildHeaders()
+  const response = await authorizedFetch(`/community/${postId}/comments`, {
+    method: 'GET'
   });
   if (!response.ok) {
     throw new Error('댓글을 불러오지 못했습니다.');
@@ -266,11 +280,12 @@ export const fetchComments = async (
 /** 댓글 작성(인증). */
 export const createComment = async (
   postId: string,
-  content: string
+  content: string,
+  secret: boolean
 ): Promise<CommunityComment> => {
   const response = await authorizedFetch(`/community/${postId}/comments`, {
     method: 'POST',
-    body: JSON.stringify({ content })
+    body: JSON.stringify({ content, secret })
   });
   if (!response.ok) {
     throw new Error('댓글 등록에 실패했습니다.');

@@ -11,6 +11,8 @@ export interface AuthUser {
   avatarUrl: string | null;
   /** false면 소셜 계정으로만 가입해 비밀번호가 없다. 이 필드가 없는 옛 응답은 비밀번호가 있다고 본다. */
   hasPassword?: boolean;
+  /** 관리자인지. 이 필드가 없는 옛 응답은 관리자가 아니라고 본다. */
+  admin?: boolean;
 }
 
 interface AuthTokenResponse {

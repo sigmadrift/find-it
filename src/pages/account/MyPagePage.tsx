@@ -4,6 +4,7 @@ import {
   Bell,
   Bookmark,
   FileText,
+  Flag,
   Info,
   ChevronRight,
   type LucideIcon
@@ -114,7 +115,10 @@ const MyPage = () => {
         to: '/myactivity',
         count: postCount
       },
-      { label: '공지사항', icon: Info, to: '/notice' }
+      { label: '공지사항', icon: Info, to: '/notice' },
+      ...(user.admin
+        ? [{ label: '신고 처리', icon: Flag, to: '/admin/reports' }]
+        : [])
     ];
 
   return (

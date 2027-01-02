@@ -57,7 +57,7 @@
 	# 화면 경로다. index.html 을 주고 매번 재검증하게 한다.
 	# 검색에 실을 화면은 @hidden 에서 뺀 것뿐이다. 나머지는 싣지 말라고 알린다.
 	# 두 목록은 scripts/check-routes.mjs 가 라우터, pageMeta.json 과 맞춰 본다.
-	@screen path_regexp ^/(|getlist|getlist/detail/[^/]+|lostlist|lostlist/detail/[^/]+|searchfind|searchfindresult|searchlost|searchlostresult|mypageentry|mypage|myactivity|bookmarks|mypageedit|mypagedelete|notification|signin|signup|signup/profile|auth/callback/[^/]+|reset-password|welcome|notice|credit|postlist|postdetail/[^/]+|createpost|createpost/[^/]+|searchpost)/?$
+	@screen path_regexp ^/(|getlist|getlist/detail/[^/]+|lostlist|lostlist/detail/[^/]+|searchfind|searchfindresult|searchlost|searchlostresult|mypageentry|mypage|myactivity|bookmarks|mypageedit|mypagedelete|notification|signin|signup|signup/profile|auth/callback/[^/]+|reset-password|welcome|notice|credit|postlist|postdetail/[^/]+|createpost|createpost/[^/]+|searchpost|admin/reports)/?$
 	handle @screen {
 		@hidden not path_regexp ^/(|getlist|lostlist)/?$
 		header @hidden X-Robots-Tag noindex
