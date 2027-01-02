@@ -68,7 +68,7 @@ const toPost = (r: CommunityPostApi): CommunityPost => ({
   like_count: r.likeCount ?? 0,
   liked: r.liked ?? false,
   hidden: r.hidden ?? false,
-  created_at: r.createdAt,
+  created_at: r.createdAt ?? new Date().toISOString(),
   updated_at: r.updatedAt ?? undefined
 });
 
@@ -83,9 +83,12 @@ export const fetchCommunityPage = async (
     size: String(size)
   });
   if (tag && tag !== '전체') params.set('tag', tag);
-  const response = await fetch(`${API_BASE_URL}/community?${params.toString()}`, {
-    headers: buildHeaders()
-  });
+  const response = await fetch(
+    `${API_BASE_URL}/community?${params.toString()}`,
+    {
+      headers: buildHeaders()
+    }
+  );
   if (!response.ok) {
     throw new Error('게시글을 불러오지 못했습니다.');
   }
@@ -99,17 +102,50 @@ export const fetchCommunityPage = async (
   };
 };
 
+const PHOTO_MAX_SIDE = 2048;
+
+/**
+ * 고른 사진을 긴 변 2048px 이하의 JPEG로 바꾼다. 서버는 JPEG, PNG, GIF만 받고 5MB를 넘으면 거절하므로,
+ * 휴대폰 원본이나 WebP도 올릴 수 있게 브라우저가 읽을 수 있는 사진은 여기서 맞춰 보낸다.
+ */
+const toUploadablePhoto = async (file: File): Promise<Blob> => {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error('이 사진은 읽을 수 없어요. JPG나 PNG 사진을 골라 주세요.');
+  }
+  const scale = Math.min(
+    1,
+    PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height)
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('사진을 준비하지 못했어요.');
+  // 투명한 곳이 JPEG에서 검게 나오지 않게 흰 바탕을 깐다.
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', 0.85)
+  );
+  if (!blob) throw new Error('사진을 준비하지 못했어요.');
+  return blob;
+};
+
 /** 커뮤니티 이미지 업로드 → 공개 URL. (multipart 이므로 Content-Type 미지정) */
 export const uploadCommunityImage = async (file: File): Promise<string> => {
   const form = new FormData();
-  form.append('file', file);
-  const response = await fetch(`${API_BASE_URL}/uploads/image`, {
+  form.append('file', await toUploadablePhoto(file), 'photo.jpg');
+  const response = await authorizedFetch('/uploads/image', {
     method: 'POST',
-    headers: buildHeaders({ auth: true }), // X-API-KEY + Bearer, Content-Type 은 브라우저가 설정
     body: form
   });
   if (!response.ok) {
-    throw new Error('이미지 업로드에 실패했습니다.');
+    throw new Error('사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
   const json = (await response.json()) as ApiResponse<{ url: string }>;
   return toUploadUrl(json.data.url);
@@ -224,6 +260,10 @@ export const deleteCommunityPost = async (id: string) => {
 export interface CommunityComment {
   id: string;
   post_id: string;
+  /** 답글이 달린 첫 댓글. null이면 첫 댓글이다(답글은 한 단계뿐이다). */
+  parent_id: string | null;
+  /** 답글이 누구에게 답한 것인지. 첫 댓글이거나 알 수 없으면 null이다. */
+  reply_to_nickname: string | null;
   /** null이면 내가 읽을 수 없는 비밀 댓글이다. */
   content: string | null;
   secret: boolean;
@@ -238,6 +278,8 @@ export interface CommunityComment {
 interface CommunityCommentApi {
   id: string;
   postId: string;
+  parentId?: string | null;
+  replyToNickname?: string | null;
   content?: string | null;
   secret?: boolean | null;
   readable?: boolean | null;
@@ -251,12 +293,14 @@ interface CommunityCommentApi {
 const toComment = (r: CommunityCommentApi): CommunityComment => ({
   id: r.id,
   post_id: r.postId,
+  parent_id: r.parentId ?? null,
+  reply_to_nickname: r.replyToNickname ?? null,
   content: r.readable === false ? null : (r.content ?? ''),
   secret: r.secret ?? false,
   hidden: r.hidden ?? false,
   author_id: r.authorId ?? null,
   author_nickname: r.authorNickname ?? null,
-  created_at: r.createdAt,
+  created_at: r.createdAt ?? new Date().toISOString(),
   updated_at: r.updatedAt ?? undefined
 });
 
@@ -277,15 +321,14 @@ export const fetchComments = async (
   return json.data.map(toComment);
 };
 
-/** 댓글 작성(인증). */
+/** 댓글 작성(인증). parentId가 있으면 그 댓글의 답글이고, 답글에 답하면 서버가 첫 댓글에 붙인다. */
 export const createComment = async (
   postId: string,
-  content: string,
-  secret: boolean
+  payload: { content: string; secret: boolean; parentId?: string }
 ): Promise<CommunityComment> => {
   const response = await authorizedFetch(`/community/${postId}/comments`, {
     method: 'POST',
-    body: JSON.stringify({ content, secret })
+    body: JSON.stringify(payload)
   });
   if (!response.ok) {
     throw new Error('댓글 등록에 실패했습니다.');
@@ -294,7 +337,7 @@ export const createComment = async (
   return toComment(json.data);
 };
 
-/** 댓글 삭제(작성자 본인만). */
+/** 댓글 삭제(작성자 본인만). 달린 답글도 함께 지워진다. */
 export const deleteComment = async (commentId: string) => {
   const response = await authorizedFetch(`/community/comments/${commentId}`, {
     method: 'DELETE'
@@ -369,7 +412,10 @@ export const likePost = async (
     method: 'POST'
   });
   if (!res.ok) throw new Error('좋아요에 실패했습니다.');
-  const json = (await res.json()) as ApiResponse<{ liked: boolean; likeCount: number }>;
+  const json = (await res.json()) as ApiResponse<{
+    liked: boolean;
+    likeCount: number;
+  }>;
   return { liked: json.data.liked, likeCount: json.data.likeCount };
 };
 
@@ -381,6 +427,9 @@ export const unlikePost = async (
     method: 'DELETE'
   });
   if (!res.ok) throw new Error('좋아요 취소에 실패했습니다.');
-  const json = (await res.json()) as ApiResponse<{ liked: boolean; likeCount: number }>;
+  const json = (await res.json()) as ApiResponse<{
+    liked: boolean;
+    likeCount: number;
+  }>;
   return { liked: json.data.liked, likeCount: json.data.likeCount };
 };

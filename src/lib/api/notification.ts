@@ -20,7 +20,7 @@ interface ApiResponse<T> {
 interface NotificationApi {
   id: string;
   type: string;
-  title: string;
+  title?: string | null;
   message: string | null;
   itemId: string | null;
   itemType: string | null;
@@ -29,10 +29,16 @@ interface NotificationApi {
   createdAt: string;
 }
 
+// 서버가 제목을 주지 않았을 때 쓴다.
+const DEFAULT_TITLES: Record<string, string | undefined> = {
+  COMMENT: '내 글에 댓글이 달렸어요',
+  REPLY: '내 댓글에 답글이 달렸어요'
+};
+
 const toNotification = (r: NotificationApi): AppNotification => ({
   id: r.id,
   type: r.type,
-  title: r.title,
+  title: r.title || (DEFAULT_TITLES[r.type] ?? '알림이 왔어요'),
   message: r.message ?? null,
   item_id: r.itemId ?? null,
   item_type: r.itemType ?? null,

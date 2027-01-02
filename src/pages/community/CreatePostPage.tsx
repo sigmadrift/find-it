@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, X } from 'lucide-react';
 import {
   createCommunityPost,
@@ -19,6 +20,7 @@ const INPUT =
 
 const CreatePost = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { id } = useParams(); // 있으면 수정 모드
   const isEdit = Boolean(id);
   const user = useAuthStore((s) => s.user);
@@ -79,12 +81,23 @@ const CreatePost = () => {
     }
     setUploading(true);
     try {
-      const picked = files.slice(0, room);
-      const urls = await Promise.all(picked.map((f) => uploadCommunityImage(f)));
+      // 한 장이 실패해도 올라간 사진은 붙인다.
+      const results = await Promise.allSettled(
+        files.slice(0, room).map((f) => uploadCommunityImage(f))
+      );
+      const urls = results.flatMap((r) =>
+        r.status === 'fulfilled' ? [r.value] : []
+      );
       setImageUrls((prev) => [...prev, ...urls]);
-    } catch (error) {
-      logger.error('이미지 업로드 실패', error);
-      alert('이미지 업로드에 실패했습니다. (이미지 파일 5MB 이하)');
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) {
+        logger.error('이미지 업로드 실패', failed.reason);
+        const reason =
+          failed.reason instanceof Error
+            ? failed.reason.message
+            : '사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.';
+        alert(urls.length > 0 ? `${reason} 나머지 사진은 올라갔어요.` : reason);
+      }
     } finally {
       setUploading(false);
     }
@@ -112,6 +125,9 @@ const CreatePost = () => {
           tag: category,
           image_urls: imageUrls
         });
+        // 목록과 내 글 목록이 옛 상태로 남지 않게 한다.
+        void queryClient.invalidateQueries({ queryKey: ['communityPage'] });
+        void queryClient.invalidateQueries({ queryKey: ['myPosts'] });
         navigate(`/postdetail/${id}`);
       } else {
         await createCommunityPost({
@@ -120,6 +136,9 @@ const CreatePost = () => {
           tag: category,
           image_urls: imageUrls
         });
+        // 목록과 내 글 목록이 옛 상태로 남지 않게 한다.
+        void queryClient.invalidateQueries({ queryKey: ['communityPage'] });
+        void queryClient.invalidateQueries({ queryKey: ['myPosts'] });
         navigate('/postlist');
       }
     } catch (error) {
@@ -210,8 +229,12 @@ const CreatePost = () => {
             >
               내용
             </label>
-            <p id="post-body-help" className="text-caption text-slate mt-0.5 mb-2">
-              잃어버리거나 주운 장소와 물건의 특징을 적으면 찾는 데 도움이 됩니다.
+            <p
+              id="post-body-help"
+              className="text-caption text-slate mt-0.5 mb-2"
+            >
+              잃어버리거나 주운 장소와 물건의 특징을 적으면 찾는 데 도움이
+              됩니다.
             </p>
             <textarea
               id="post-body"
@@ -219,14 +242,14 @@ const CreatePost = () => {
               placeholder="내용을 입력하세요"
               value={bodyValue}
               onChange={(e) => setBodyValue(e.target.value)}
-              className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal min-h-[220px] w-full resize-y border px-3 py-2.5 outline-none transition-colors focus:ring-1 md:min-h-[300px]"
+              className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal min-h-[220px] w-full resize-y border px-3 py-2.5 transition-colors outline-none focus:ring-1 md:min-h-[300px]"
             />
           </div>
 
           <div>
             <p className="text-body text-ink font-semibold">사진</p>
             <p className="text-caption text-slate mt-0.5 mb-2">
-              {MAX_IMAGES}장까지 붙일 수 있습니다. 한 장에 5MB 이하만 올라갑니다.
+              {MAX_IMAGES}장까지 붙일 수 있습니다. 큰 사진은 줄여서 올립니다.
             </p>
             <div className="flex flex-wrap gap-2">
               {imageUrls.map((url) => (

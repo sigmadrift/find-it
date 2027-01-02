@@ -56,7 +56,9 @@ export const API_BASE_URL = resolveApiBaseUrl();
 const apiOrigin = new URL(API_BASE_URL, window.location.origin).origin;
 
 export const toUploadUrl = (value: string): string =>
-  value.startsWith('/') && !value.startsWith('//') ? `${apiOrigin}${value}` : value;
+  value.startsWith('/') && !value.startsWith('//')
+    ? `${apiOrigin}${value}`
+    : value;
 
 export const toUploadPath = (value: string): string =>
   value.startsWith(`${apiOrigin}/`) ? value.slice(apiOrigin.length) : value;
@@ -67,8 +69,7 @@ const withUploadUrls = (user: AuthUser): AuthUser => ({
 });
 
 const API_SECURITY_KEY = import.meta.env.VITE_API_SECURITY_KEY as
-  | string
-  | undefined;
+  string | undefined;
 
 const STORAGE_KEY = 'findit_auth';
 
@@ -143,7 +144,10 @@ const parseResponse = async <T>(response: Response): Promise<T> => {
 
 // 토큰을 저장하고 사용자를 돌려준다. 이메일 로그인, 가입, 소셜 로그인이 같이 쓴다.
 const saveSession = (data: AuthTokenResponse): AuthUser => {
-  writeTokens({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+  writeTokens({
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken
+  });
   return withUploadUrls(data.user);
 };
 
@@ -157,7 +161,11 @@ export const authorizedFetch = async (
     fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers: {
-        ...buildHeaders({ json: !!init.body, auth: true }),
+        // 파일을 보낼 때는 브라우저가 Content-Type을 정한다.
+        ...buildHeaders({
+          json: !!init.body && !(init.body instanceof FormData),
+          auth: true
+        }),
         ...(init.headers as Record<string, string> | undefined)
       }
     });
@@ -267,9 +275,10 @@ export const startOAuth = async (
     headers: buildHeaders({ json: true }),
     body: JSON.stringify({ redirectUri })
   });
-  const data = await parseResponse<{ authorizationUrl?: unknown; state?: unknown }>(
-    response
-  );
+  const data = await parseResponse<{
+    authorizationUrl?: unknown;
+    state?: unknown;
+  }>(response);
   const { authorizationUrl, state } = data ?? {};
   if (
     typeof authorizationUrl !== 'string' ||
