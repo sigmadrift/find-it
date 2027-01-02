@@ -35,6 +35,7 @@ const PostList = lazy(() => import('@/pages/community/PostListPage'));
 const PostDetail = lazy(() => import('@/pages/community/PostDetailPage'));
 const CreatePost = lazy(() => import('@/pages/community/CreatePostPage'));
 const SearchPost = lazy(() => import('@/pages/community/SearchPostPage'));
+const AdminReports = lazy(() => import('@/pages/admin/AdminReportsPage'));
 const NotFound = lazy(() => import('@/pages/main/NotFoundPage'));
 
 const AppRouter = () => {
@@ -136,6 +137,14 @@ const AppRouter = () => {
           }
         />
         <Route path="/searchpost" element={<SearchPost />} />
+        <Route
+          path="/admin/reports"
+          element={
+            <RequireAuth>
+              <AdminReports />
+            </RequireAuth>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

@@ -31,5 +31,6 @@
   "/mypage": { "title": "내 정보" },
   "/myactivity": { "title": "내 활동" },
   "/bookmarks": { "title": "북마크" },
-  "/notification": { "title": "알림" }
+  "/notification": { "title": "알림" },
+  "/admin/reports": { "title": "신고 처리" }
 }

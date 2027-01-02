@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchCommunityPage } from '@/lib/api/community';
 import { useHeaderConfig } from '@/widgets/header/model/HeaderConfigContext';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import PostTable from '@/widgets/community/ui/PostTable';
 import EmptyState from '@/shared/ui/EmptyState';
+import Pager from '@/shared/ui/Pager';
 import QueryState from '@/shared/ui/QueryState';
 import Segmented from '@/shared/ui/Segmented';
 
@@ -19,8 +19,6 @@ const PRIMARY =
   'rounded-control bg-signal text-body hover:bg-signal/90 inline-flex h-11 items-center px-4 font-semibold text-white transition-colors';
 const SECONDARY =
   'rounded-control border-line bg-paper text-body text-ink hover:bg-ground inline-flex h-11 items-center border px-4 font-semibold transition-colors';
-const PAGER =
-  'rounded-control border-line bg-paper text-ink hover:bg-ground disabled:bg-ground disabled:text-slate flex h-9 w-9 items-center justify-center border transition-colors disabled:cursor-not-allowed';
 
 // 글쓰기는 로그인한 사람만 할 수 있다(/createpost는 RequireAuth). 로그인 뒤 글쓰기로 돌아오게 한다.
 const LoginLink = ({ className }: { className: string }) => (
@@ -54,7 +52,6 @@ const PostList = () => {
   });
 
   const posts = data?.items ?? [];
-  const totalPages = data?.totalPages ?? 0;
 
   useHeaderConfig(
     () => ({
@@ -167,31 +164,12 @@ const PostList = () => {
           </QueryState>
         </div>
 
-        {totalPages > 1 && (
-          <nav aria-label="페이지" className="mt-5 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page <= 0 || isFetching}
-              className={PAGER}
-              aria-label="이전 페이지"
-            >
-              <ChevronLeft aria-hidden size={18} strokeWidth={1.75} />
-            </button>
-            <span className="text-body text-ink tabular-nums">
-              {page + 1} / {totalPages}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              disabled={page >= totalPages - 1 || isFetching}
-              className={PAGER}
-              aria-label="다음 페이지"
-            >
-              <ChevronRight aria-hidden size={18} strokeWidth={1.75} />
-            </button>
-          </nav>
-        )}
+        <Pager
+          page={page}
+          totalPages={data?.totalPages ?? 0}
+          busy={isFetching}
+          onChange={setPage}
+        />
       </div>
     </div>
   );
