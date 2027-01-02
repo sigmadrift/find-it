@@ -11,6 +11,18 @@ import { getTimeDiff } from '@/lib/utils/getTimeDiff';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import EmptyState from '@/shared/ui/EmptyState';
 
+const ITEM_PATHS: Record<string, string | undefined> = {
+  found: '/getlist/detail',
+  lost: '/lostlist/detail',
+  POST: '/postdetail'
+};
+
+/** 알림을 누르면 갈 곳. 모르는 종류면 null이고 읽음 처리만 한다. */
+const toItemPath = ({ item_id, item_type }: AppNotification) => {
+  const base = item_type && ITEM_PATHS[item_type];
+  return item_id && base ? `${base}/${item_id}` : null;
+};
+
 const Notice = ({ onGoSetting }: { onGoSetting: () => void }) => {
   const navigate = useNavigate();
   const userId = useAuthStore((s) => s.user?.id);
@@ -38,13 +50,8 @@ const Notice = ({ onGoSetting }: { onGoSetting: () => void }) => {
         /* 무시 */
       }
     }
-    if (n.item_id) {
-      const to =
-        n.item_type === 'lost'
-          ? `/lostlist/detail/${n.item_id}`
-          : `/getlist/detail/${n.item_id}`;
-      navigate(to);
-    }
+    const to = toItemPath(n);
+    if (to) navigate(to);
   };
 
   const handleReadAll = async () => {
@@ -66,8 +73,8 @@ const Notice = ({ onGoSetting }: { onGoSetting: () => void }) => {
         title="아직 받은 알림이 없습니다."
         description={
           hasKeywords
-            ? '등록한 키워드에 맞는 습득물이 들어오면 여기에 알려 드립니다.'
-            : '찾는 물건의 키워드를 등록해 두면 맞는 습득물이 들어올 때 알려 드립니다.'
+            ? '등록한 키워드에 맞는 습득물이 들어오거나 내 글에 댓글이 달리면 여기에 알려 드립니다.'
+            : '찾는 물건의 키워드를 등록해 두면 맞는 습득물이 들어올 때 알려 드립니다. 내 글에 댓글이 달려도 알려 드립니다.'
         }
         action={
           <button
@@ -139,7 +146,7 @@ const Notice = ({ onGoSetting }: { onGoSetting: () => void }) => {
                   </p>
                 )}
               </div>
-              {n.item_id && (
+              {toItemPath(n) && (
                 <ChevronRight
                   aria-hidden
                   size={18}

@@ -1,6 +1,14 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { EyeOff, Flag, Heart, Pencil, Trash2, User as UserIcon } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  EyeOff,
+  Flag,
+  Heart,
+  Pencil,
+  Trash2,
+  User as UserIcon
+} from 'lucide-react';
 import { getTimeDiff } from '@/lib/utils/getTimeDiff';
 import {
   CommunityComment,
@@ -18,6 +26,7 @@ import { useAuthStore } from '@/features/auth/model/authStore';
 import { useAuthGuard } from '@/features/auth/model/useAuthGuard';
 import ReportDialog from '@/features/report/ui/ReportDialog';
 import type { ReportTarget } from '@/lib/api/report';
+import CommentForm from '@/widgets/community/ui/CommentForm';
 import CommentItem from '@/widgets/community/ui/CommentItem';
 import { logger } from '@/lib/utils/logger';
 import { useProgressIndicator } from '@/shared/hooks/useProgressIndicator';
@@ -28,9 +37,29 @@ import PostTagBadge from '@/shared/ui/PostTagBadge';
 const SMALL =
   'rounded-control border-line bg-paper text-body hover:bg-ground inline-flex h-9 items-center gap-1.5 border px-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:text-slate';
 
+/** 답글은 같은 첫 댓글에 달린 마지막 답글 뒤에, 댓글은 맨 끝에 넣는다(서버가 주는 순서와 같다). */
+const insertComment = (
+  comments: CommunityComment[],
+  created: CommunityComment
+) => {
+  const rootId = created.parent_id;
+  const threadEnd = rootId
+    ? comments
+        .map((c) => c.id === rootId || c.parent_id === rootId)
+        .lastIndexOf(true)
+    : -1;
+  if (threadEnd === -1) return [...comments, created];
+  return [
+    ...comments.slice(0, threadEnd + 1),
+    created,
+    ...comments.slice(threadEnd + 1)
+  ];
+};
+
 const PostDetailBody: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const isAuthPending = useAuthStore(
     (s) => s.status === 'idle' || s.status === 'loading'
@@ -44,9 +73,7 @@ const PostDetailBody: React.FC = () => {
   const [likeCount, setLikeCount] = useState(0);
   const [likeBusy, setLikeBusy] = useState(false);
   const [comments, setComments] = useState<CommunityComment[]>([]);
-  const [commentInput, setCommentInput] = useState('');
-  const [isSecret, setIsSecret] = useState(false);
-  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [deletingPost, setDeletingPost] = useState(false);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   useProgressIndicator(isLoading);
@@ -109,31 +136,43 @@ const PostDetailBody: React.FC = () => {
     setReportTarget(target);
   };
 
-  const handleAddComment = async () => {
-    const text = commentInput.trim();
-    if (!text || commentSubmitting || !id) return;
-    if (!ensureAuth()) return; // 게스트면 로그인 페이지로
-    setCommentSubmitting(true);
+  /** 등록에 성공하면 true */
+  const submitComment = async (
+    content: string,
+    secret: boolean,
+    parentId?: string
+  ) => {
+    if (!id || !ensureAuth()) return false; // 게스트면 로그인 페이지로
     try {
-      const created = await createComment(id, text, isSecret && !isPostOwner);
-      setComments((prev) => [...prev, created]);
-      setCommentInput('');
+      const created = await createComment(id, { content, secret, parentId });
+      setComments((prev) => insertComment(prev, created));
+      return true;
     } catch (error) {
       logger.error('댓글 등록 실패', error);
-      alert('댓글 등록에 실패했습니다. 다시 시도해 주세요.');
-    } finally {
-      setCommentSubmitting(false);
+      alert(
+        `${parentId ? '답글' : '댓글'} 등록에 실패했습니다. 다시 시도해 주세요.`
+      );
+      return false;
     }
   };
 
-  const handleDeleteComment = async (commentId: string) => {
-    if (!window.confirm('댓글을 삭제할까요?')) return;
+  const handleDeleteComment = async (target: CommunityComment) => {
+    const noun = target.parent_id ? '답글' : '댓글';
+    const hasReplies = comments.some((c) => c.parent_id === target.id);
+    if (
+      !window.confirm(
+        `${noun}을 삭제할까요?${hasReplies ? ' 답글도 함께 지워져요.' : ''}`
+      )
+    )
+      return;
     try {
-      await deleteComment(commentId);
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      await deleteComment(target.id);
+      setComments((prev) =>
+        prev.filter((c) => c.id !== target.id && c.parent_id !== target.id)
+      );
     } catch (error) {
       logger.error('댓글 삭제 실패', error);
-      alert('댓글 삭제에 실패했습니다.');
+      alert(`${noun} 삭제에 실패했습니다.`);
     }
   };
 
@@ -147,6 +186,9 @@ const PostDetailBody: React.FC = () => {
     setDeletingPost(true);
     try {
       await deleteCommunityPost(id);
+      // 목록과 내 글 목록이 옛 상태로 남지 않게 한다.
+      void queryClient.invalidateQueries({ queryKey: ['communityPage'] });
+      void queryClient.invalidateQueries({ queryKey: ['myPosts'] });
       navigate('/postlist', { replace: true });
     } catch (error) {
       logger.error('게시글 삭제 실패', error);
@@ -174,6 +216,11 @@ const PostDetailBody: React.FC = () => {
       </div>
     );
 
+  const isReplying = comments.some((c) => c.id === replyingToId);
+  // 숨겨진 댓글과 그 답글에는 볼 수 있는 작성자와 관리자도 답할 수 없다(서버가 404로 답한다).
+  const isLocked = (c: CommunityComment) =>
+    c.hidden || comments.some((p) => p.id === c.parent_id && p.hidden);
+
   const { title, content, tag, author_nickname, created_at, image_urls } =
     thisData;
 
@@ -196,7 +243,11 @@ const PostDetailBody: React.FC = () => {
           <PostTagBadge tag={tag} />
           {isPostOwner ? (
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <button type="button" onClick={handleEditPost} className={`${SMALL} text-ink`}>
+              <button
+                type="button"
+                onClick={handleEditPost}
+                className={`${SMALL} text-ink`}
+              >
                 <Pencil aria-hidden size={16} strokeWidth={1.75} />
                 수정
               </button>
@@ -227,9 +278,18 @@ const PostDetailBody: React.FC = () => {
         <div className="mt-4 flex items-center gap-2.5">
           <span className="rounded-control border-line bg-ground flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border">
             {authorAvatar ? (
-              <img src={authorAvatar} alt="" className="h-full w-full object-cover" />
+              <img
+                src={authorAvatar}
+                alt=""
+                className="h-full w-full object-cover"
+              />
             ) : (
-              <UserIcon aria-hidden size={18} strokeWidth={1.75} className="text-slate" />
+              <UserIcon
+                aria-hidden
+                size={18}
+                strokeWidth={1.75}
+                className="text-slate"
+              />
             )}
           </span>
           <div>
@@ -247,7 +307,9 @@ const PostDetailBody: React.FC = () => {
 
         <hr className="border-line my-5" />
 
-        <p className="text-lead text-ink leading-7 whitespace-pre-wrap">{content}</p>
+        <p className="text-lead text-ink leading-7 whitespace-pre-wrap">
+          {content}
+        </p>
 
         {image_urls.length > 0 && (
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -305,7 +367,13 @@ const PostDetailBody: React.FC = () => {
                 key={c.id}
                 comment={c}
                 isMine={Boolean(user?.id && user.id === c.author_id)}
-                onDelete={() => handleDeleteComment(c.id)}
+                canReply={Boolean(user) && !isLocked(c)}
+                isReplying={c.id === replyingToId}
+                onReplyingChange={(open) => setReplyingToId(open ? c.id : null)}
+                onReply={(content, secret) =>
+                  submitComment(content, secret, c.id)
+                }
+                onDelete={() => handleDeleteComment(c)}
                 onReport={() => openReport({ type: 'COMMENT', id: c.id })}
               />
             ))}
@@ -318,46 +386,21 @@ const PostDetailBody: React.FC = () => {
           </p>
         )}
 
-        {/* 댓글 입력 바: 모바일은 아래 내비 위에 붙는다. */}
-        <div className="border-line bg-paper fixed right-0 bottom-16 left-0 z-40 border-t px-4 py-3 md:static md:mt-3 md:border-0 md:bg-transparent md:p-0">
+        {/* 댓글 입력 바: 모바일은 아래 내비 위에 붙고, 답글을 쓰는 동안은 입력창이 둘이 되지 않게 숨긴다. */}
+        <div
+          className={`border-line bg-paper fixed right-0 bottom-16 left-0 z-40 border-t px-4 py-3 md:static md:mt-3 md:border-0 md:bg-transparent md:p-0 ${
+            isReplying ? 'max-md:hidden' : ''
+          }`}
+        >
           {/* 글쓴이가 쓴 비밀 댓글은 본인만 읽을 수 있어 답장이 되지 못하므로 글쓴이에게는 두지 않는다. */}
-          {!isPostOwner && (
-            <label className="text-body text-ink mb-2 flex w-fit cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={isSecret}
-                onChange={(e) => setIsSecret(e.target.checked)}
-                className="accent-signal h-4 w-4 shrink-0"
-              />
-              비밀 댓글
-              <span className="text-caption text-slate">
-                글쓴이와 나, 관리자만 볼 수 있어요
-              </span>
-            </label>
-          )}
-          <div className="flex items-center gap-2">
-            <label htmlFor="comment-input" className="sr-only">
-              댓글
-            </label>
-            <input
-              id="comment-input"
-              value={commentInput}
-              onChange={(e) => setCommentInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddComment();
-              }}
-              placeholder="댓글을 입력하세요"
-              className="rounded-control border-line bg-paper text-lead text-ink placeholder:text-slate focus:border-signal focus:ring-signal h-11 min-w-0 flex-1 border px-3 outline-none transition-colors focus:ring-1"
-            />
-            <button
-              type="button"
-              onClick={handleAddComment}
-              disabled={!commentInput.trim() || commentSubmitting}
-              className="rounded-control bg-signal text-body hover:bg-signal/90 disabled:border-line disabled:bg-ground disabled:text-slate disabled:hover:bg-ground h-11 shrink-0 px-4 font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:border"
-            >
-              댓글 등록
-            </button>
-          </div>
+          <CommentForm
+            inputId="comment-input"
+            noun="댓글"
+            secretHint={
+              isPostOwner ? undefined : '글쓴이와 나, 관리자만 볼 수 있어요'
+            }
+            onSubmit={submitComment}
+          />
         </div>
       </article>
 

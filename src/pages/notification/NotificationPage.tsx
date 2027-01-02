@@ -14,7 +14,7 @@ const TABS: { value: Tab; label: string }[] = [
 const Notification = () => {
   const [activeCategory, setActiveCategory] = useState<Tab>('notice');
   useHeaderConfig(
-    () => ({ isShowPrev: true, children: '키워드 알림', empty: true }),
+    () => ({ isShowPrev: true, children: '알림', empty: true }),
     []
   );
 
@@ -22,7 +22,7 @@ const Notification = () => {
     <div className="min-h-nav-safe">
       <div className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-20 md:px-6 md:pt-10">
         <h1 className="text-display text-ink mb-6 hidden font-bold md:block">
-          키워드 알림
+          알림
         </h1>
         <div className="max-w-[720px]">
           <Segmented

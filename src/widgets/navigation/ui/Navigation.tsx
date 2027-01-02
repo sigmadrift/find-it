@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Home, Box, Tag, MessageCircle, User, Bell } from 'lucide-react';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import BrandLogo from '@/shared/ui/BrandLogo';
+import UnreadBadge from '@/widgets/header/ui/UnreadBadge';
 
 interface TabDef {
   label: string;
@@ -98,6 +99,7 @@ const Navigation = () => {
             >
               <Bell size={16} aria-hidden />
               알림
+              <UnreadBadge />
             </Link>
 
             {isLoggedIn ? (
